@@ -1,0 +1,130 @@
+/* ───────────────────────────────────────────
+   Society screens: unit records, documents, pickers, import.
+   Kept here rather than in components.css so the copied Neev kit stays easy to compare.
+─────────────────────────────────────────── */
+
+/* A form or grid child that takes the whole row */
+.form-span-all, .grid-span-all { grid-column: 1 / -1; }
+
+/* Society picker: one tappable row per society */
+.choice-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--tap-target);
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+.choice-row + .choice-row { margin-top: var(--space-2); }
+.choice-row:hover:not(:disabled) { border-color: var(--border-focus); background: var(--bg-card-hover); }
+.choice-row:disabled { opacity: 0.6; cursor: progress; }
+.choice-row.is-current { border-color: var(--color-primary); background: var(--color-primary-light); }
+.choice-row > span { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.choice-title { font-weight: 600; }
+.choice-meta { font-size: var(--text-xs); color: var(--text-muted); }
+
+/* Names in certificate order (1st, 2nd, 3rd holder) */
+.name-list { margin: 0; padding-left: 1.25rem; display: grid; gap: 2px; }
+.name-list li { font-weight: 500; }
+
+/* Things to check on a unit: amber for "check", red for "missing" */
+.warning-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.warning-list li {
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--color-warning);
+  background: var(--color-warning-light);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+.warning-list li.is-missing { border-left-color: var(--color-danger); background: var(--color-danger-light); }
+
+/* Excel import: problems by row number */
+.problem-list { list-style: none; margin: 0; padding: 0; max-height: 360px; overflow-y: auto; display: grid; gap: 4px; font-size: var(--text-sm); }
+.problem-list li { padding: var(--space-1) var(--space-3); background: var(--bg-surface); border-radius: var(--radius-sm); }
+.steps-text { margin: 0 0 var(--space-5); padding-left: 1.25rem; display: grid; gap: var(--space-2); color: var(--text-secondary); font-size: var(--text-sm); }
+
+/* Building view */
+.bv-chips-label { align-self: center; font-size: var(--text-xs); color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-right: var(--space-1); }
+.bv-status-pill-sm { padding: 2px 10px; font-size: var(--text-2xs); }
+
+/* Unit records: one card per owner / certificate / agreement */
+.record-list { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.record-card { background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: var(--space-4); min-width: 0; }
+.record-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-3); }
+.record-card-title { font-weight: 600; overflow-wrap: anywhere; }
+.record-card-fields { display: grid; grid-template-columns: auto 1fr; gap: 4px var(--space-3); margin: 0; font-size: var(--text-sm); }
+.record-card-fields dt { color: var(--text-muted); }
+.record-card-fields dd { margin: 0; overflow-wrap: anywhere; }
+.transfer-history { border-top: 1px solid var(--border-color); margin-top: var(--space-3); display: grid; gap: 2px; }
+
+.tab-count {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 18px; height: 18px; padding: 0 5px; margin-left: 6px;
+  border-radius: var(--radius-full); background: var(--bg-muted); color: var(--text-secondary);
+  font-size: var(--text-2xs); font-weight: 700;
+}
+
+/* Documents */
+.upload-box {
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3);
+  padding: var(--space-4); border: 1px dashed var(--border-field); border-radius: var(--radius-md); background: var(--bg-surface);
+}
+.upload-box > * { min-width: 0; }
+.doc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.doc-row {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+  padding: var(--space-2) var(--space-3); background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-md);
+}
+.doc-link { display: flex; align-items: center; gap: var(--space-3); min-width: 0; flex: 1; color: var(--text-primary); text-decoration: none; }
+.doc-link:hover .doc-title { text-decoration: underline; }
+.doc-row > span, .doc-link > span { display: flex; flex-direction: column; min-width: 0; }
+.doc-title { font-weight: 500; }
+.doc-meta { font-size: var(--text-xs); color: var(--text-muted); }
+.doc-list-compact .doc-row { padding: var(--space-1) var(--space-2); background: var(--bg-card); }
+.doc-list-compact .lucide { width: 16px; height: 16px; flex-shrink: 0; }
+/* The scans at the foot of a record's card */
+.record-docs {
+  display: grid; gap: var(--space-2); justify-items: start;
+  margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px dashed var(--border-color);
+}
+.record-docs .doc-list { width: 100%; }
+/* Files uploaded while the upload dialog is open */
+.uploaded-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); font-size: var(--text-sm); }
+.uploaded-list li { display: flex; align-items: center; gap: var(--space-2); min-width: 0; overflow-wrap: anywhere; }
+.uploaded-list .lucide { width: 16px; height: 16px; flex-shrink: 0; color: var(--color-success); }
+
+/* Billing */
+.card-intro { padding: var(--space-5) var(--space-5) 0; }
+/* A bill's lines: name (with how it was worked out) on the left, amount on the right */
+.bill-lines { list-style: none; margin: 0; padding: 0; display: grid; }
+.bill-lines li {
+  display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3);
+  padding: var(--space-2) 0; border-bottom: 1px solid var(--border-color);
+}
+.bill-lines li > span:first-child { display: flex; flex-direction: column; min-width: 0; }
+.bill-lines li > span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bill-line-basis { font-size: var(--text-xs); color: var(--text-muted); }
+.bill-lines-total { font-weight: 700; border-bottom: none !important; }
+.bill-lines-total.is-due > span:last-child { color: var(--color-danger); }
+/* Tick boxes laid out in columns (unit types, heads) */
+.choice-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: var(--space-1) var(--space-4); }
+.amount { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.amount-due { color: var(--color-danger); font-weight: 600; }
+.amount-credit { color: var(--color-success); }
+/* Reading a payment photo: the photo beside the form on a wide screen, above it on a phone */
+.payment-entry { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: var(--space-4); align-items: start; }
+.proof-preview { width: 100%; max-height: 520px; object-fit: contain; border-radius: var(--radius-md); border: 1px solid var(--border-color); background: var(--bg-surface); }
+.suggestion-list { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+@media (max-width: 640px) {
+  .record-list { grid-template-columns: 1fr; }
+  .payment-entry { grid-template-columns: minmax(0, 1fr); }
+  .upload-box > * { flex: 1 1 100%; }
+}

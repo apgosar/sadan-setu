@@ -1,0 +1,102 @@
+# Design principles and quick map
+
+Why the rules in `AGENTS.md` exist, and where each shared thing lives. When you add a shared thing, add its row here.
+
+## Product shape
+
+- **Many societies, one app.** A `Society` owns everything under it. A `User` (one mobile number) can be an office
+  bearer of several societies through `SocietyMembership`; the session carries the society picked, and
+  `/select-society` switches it. The platform admin creates societies and their first office bearer.
+- **Roles per society**: Chairman, Secretary, Treasurer, Committee, Office staff, Auditor (read only). Member,
+  developer and PMC logins come later and will be new roles plus their own pages, not changes to these.
+- **Mobile first and installable**: the app is a PWA (`src/app/manifest.ts`, `public/sw.js`, icons from
+  `scripts/make-icons.mjs`). Document uploads offer the camera directly.
+
+## Keeping societies apart
+
+`src/lib/tenancy.ts` defines `scopedTo(societyId)`, a Prisma extension that adds the society to every query of the
+models in `SOCIETY_MODELS`: reads only see its rows, by-id updates and deletes of another society's row fail as
+"not found", and creates are stamped with it whatever the caller passed. `tests/tenancy.test.ts` proves this against
+a real database. Nested relation writes are outside the extension, so they are not used.
+
+## The unit register
+
+- One unit = one `Unit` row in a `Building`. Its records hang off it: `Ownership` (holder order, history by dates),
+  `ShareCertificate` (+ `ShareTransfer` history), `Nomination`, `ChainAgreement`, `RentAgreement`, `ParkingAllotment`
+  of a `ParkingSlot`, `Vehicle`, and `Document` files.
+- Each record kind's fields, labels and validation are declared once in `record-kinds.ts`; the add/edit dialog
+  (`RecordForm`) and the card list (`RecordSection`) are built from that, and `records.ts` writes them with the
+  society's checks (a slot is allotted to one unit at a time, a current rent agreement makes the unit tenanted,
+  certificate names change only through a transfer).
+- `unitHealth()` turns a unit's records into warnings and into one colour per building-view mode (occupancy, dues,
+  records). The dashboard, the building view, the units list filters and the unit page all read it, so they agree.
+
+## Billing
+
+- **Bill heads** (`BillHead`) are per society: per sq ft of a chosen area, fixed, by unit type, by configuration,
+  per parking slot, a percentage of other heads (non-occupancy charges, only for units given on rent) or typed on
+  each bill. Rates are a month; a quarterly bill charges three months. `computeLines()` in `lib/billing/heads.ts` is
+  the only place a charge is worked out: the settings preview, the bill run and the tests all use it.
+- **A bill run** (`BillRun`) is made as drafts for every unit, can be corrected (typed lines survive "Work out
+  again"), and is then issued: numbered `B/26-27/0001` per financial year, and from then on unchangeable. Issued
+  bills go out on WhatsApp one by one in the background (`after()`), each with its PDF.
+- **The account** of a unit is worked out, never stored: `buildLedger()` in `lib/billing/ledger.ts` takes the dues
+  brought forward, the issued bills and the recorded payments. Payments settle billed interest first, then the
+  oldest charges. Interest is simple, a year, on what is unpaid after the due date plus grace days, never on
+  interest; each bill carries the interest that has built up since the last one. `unitAccounts()` gives every
+  unit's account at once for the dues list, the dashboard and the building view's dues colours.
+- **Payments** keep their photo; Gemini reading (`lib/billing/reading.ts`) only fills in the form, the treasurer
+  checks and saves. A reference already recorded is refused unless confirmed. A bounced cheque or a reversed payment
+  keeps its receipt number, marked, and stops counting.
+
+## Quick map
+
+| Need | Use | File |
+|---|---|---|
+| Scoped database client | `ctx.db` (routes), `pageContext(permission)` (pages), `societyDb(id)` | `src/lib/route.ts`, `src/lib/context.ts`, `src/lib/db.ts` |
+| Transaction | `transaction(db, fn)` | `src/lib/db.ts` |
+| Who may do what | `can(role, permission)`, `canAccessPath` | `src/lib/authz.ts` |
+| Roles and labels | `ROLES`, `ROLE_LABELS` | `src/lib/roles.ts` |
+| Sign-in (password and WhatsApp code) | NextAuth providers, `requestLoginOtp` | `src/lib/auth.ts`, `src/lib/otp.ts` |
+| Errors | `fail()`, `apiError()` | `src/lib/errors.ts`, `src/lib/api-error.ts` |
+| Statuses, colours, labels | registries, `rentStatus`, `UNIT_COLOR_STATUS` | `src/lib/status.ts` |
+| Unit record kinds | `RECORD_KINDS`, `recordSchema`, `parseDate` | `src/lib/record-kinds.ts` |
+| Write unit records | `createRecord` / `updateRecord` / `deleteRecord` | `src/lib/records.ts` |
+| Share certificate transfer | `recordTransfer` | `src/lib/share-transfer.ts` |
+| Unit warnings and colours | `unitHealth`, `UNIT_HEALTH_INCLUDE` | `src/lib/unit-health.ts` |
+| Building view data | `loadBuildings(db)` | `src/lib/building-view.ts` |
+| Building view (3D / table) | `BuildingViewer` | `src/components/building/` |
+| Units list filters (and the dashboard cards that open them) | `UNIT_FILTERS`, `unitFilter` | `src/lib/unit-filters.ts` |
+| Building and unit generator | `generateUnits`, `UnitSchema` | `src/lib/structure.ts` |
+| Excel import and template | `checkImport`, `runImport`, `importTemplate` | `src/lib/import.ts` |
+| Documents (upload, read, attach to a record) | `saveDocument`, `readDocument`, `removeDocument` | `src/lib/documents.ts`, `src/lib/storage/` |
+| Which papers belong on which record | `RECORD_KINDS[kind].documents`, `DOCUMENT_KINDS` | `src/lib/record-kinds.ts`, `src/lib/status.ts` |
+| Upload dialog, file list | `UploadDocumentModal`, `DocumentList` | `src/components/records/` |
+| Office bearers, new society | `addOfficeBearer`, `createSociety` | `src/lib/office-bearers.ts` |
+| Billing periods and financial year | `periodFor`, `nextPeriod`, `financialYear`, `BILLING_CYCLES` | `src/lib/billing/periods.ts` |
+| Bill heads: methods and working out a charge | `HEAD_METHODS`, `computeLines`, `HeadSchema` | `src/lib/billing/heads.ts` |
+| A unit's account (bills, payments, interest) | `buildLedger`, `duesStatus` | `src/lib/billing/ledger.ts` |
+| Every unit's account at once | `billingSettings`, `unitAccounts`, `unitAccount` | `src/lib/billing/accounts.ts` |
+| Bill runs: make, correct, issue | `createRun`, `recalculateRun`, `updateBillLines`, `issueRun` | `src/lib/billing/runs.ts` |
+| Who a bill goes to | `unitMobile`, `previewUnits` | `src/lib/billing/billable.ts` |
+| Payments, receipts, bounced and reversed | `recordPayment`, `findDuplicate`, `setPaymentStatus` | `src/lib/billing/payments.ts` |
+| Reading a payment photo (Gemini) | `storePaymentProof`, `readPaymentProof`, `suggestUnits` | `src/lib/billing/reading.ts` |
+| Bill and receipt PDFs | `billPdf`, `receiptPdf` | `src/lib/billing/pdf.ts` |
+| Sending bills and receipts on WhatsApp | `sendBill`, `queueRun`, `sendQueued`, `sendReceipt` | `src/lib/billing/send.ts` |
+| Billing screens | `BillingSetup`, `BillRuns`, `RunDetail`, `RecordPayment`, `PaymentsList`, `DuesList`, `UnitLedger` | `src/components/billing/` |
+| Paise on screen | `formatPaise` | `src/lib/format.ts` |
+| Running numbers (bills, receipts) | `nextNumber`, `formatSerial` | `src/lib/numbering.ts` |
+| Audit trail | `audit()` | `src/lib/audit.ts` |
+| Rate limits | `uploadRateLimit`, `readingRateLimit` | `src/lib/rate-limit.ts` |
+| WhatsApp | `sendWhatsApp`, `TEMPLATE_ENV` | `src/lib/whatsapp.ts` |
+| Money | paise helpers | `src/lib/money.ts` |
+| Dates and numbers on screen | `formatDate`, `formatCurrency` | `src/lib/format.ts` |
+| Product name | `APP_NAME` | `src/lib/brand.ts` |
+| UI kit | `Button`, `TextField`, `Modal`, `Card`, `Tabs`, `Table`, `StatusBadge`, `StepBar`, `StatCard` (with `href`, the whole card is a link), `useToast`, `useConfirm` | `src/components/ui/` |
+| Society screen styles | record cards, document rows, warnings, pickers, bill lines, amounts, payment entry | `src/styles/society.css` |
+
+## Still to come (designed for)
+
+- **Billing, later**: a collection report and Tally export, reminders for overdue dues, members paying online and
+  seeing their own account, delivery status from the Gupshup callback.
+- **Redevelopment**: proposals and a one-click unit-by-unit comparison (`src/lib/redev/compare.ts`).

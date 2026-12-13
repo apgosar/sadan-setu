@@ -1,0 +1,192 @@
+/**
+ * Demo data for development: a platform admin and two societies whose units are in every state the building view
+ * colours (owner-occupied, tenanted, rent agreement expiring or expired, vacant, dues, missing records).
+ *
+ *   npm run db:seed            (wipes the demo societies and creates them again)
+ *
+ * Sign in with a mobile number below and SEED_PASSWORD (default in .env.example). Never run against production.
+ */
+import { Prisma, PrismaClient } from '@prisma/client'
+import bcrypt from 'bcryptjs'
+import { generateUnits, GeneratorSchema } from '../src/lib/structure'
+import { scopedTo } from '../src/lib/tenancy'
+
+if (process.env.NODE_ENV === 'production') throw new Error('The demo seed is for development databases only')
+
+const prisma = new PrismaClient()
+const PASSWORD = process.env.SEED_PASSWORD || 'Sahakar@2026'
+
+const PEOPLE = {
+  platform: { name: 'Platform Admin', mobile: '9000000001', email: 'admin@example.com' },
+  secretary: { name: 'Meera Kulkarni', mobile: '9000000002', email: 'secretary@example.com' },
+  treasurer: { name: 'Prakash Joshi', mobile: '9000000003', email: 'treasurer@example.com' },
+  auditor: { name: 'S. Deshpande', mobile: '9000000004', email: 'auditor@example.com' },
+}
+
+const FIRST = ['Ramesh', 'Sunita', 'Anil', 'Kavita', 'Suresh', 'Priya', 'Vijay', 'Neha', 'Mahesh', 'Asha', 'Rajesh', 'Pooja', 'Sanjay', 'Deepa', 'Ajay', 'Smita', 'Nitin', 'Varsha', 'Ganesh', 'Swati', 'Rahul', 'Anjali', 'Sachin', 'Shweta']
+const LAST = ['Patil', 'Deshmukh', 'Joshi', 'Kulkarni', 'Shah', 'Mehta', 'Pawar', 'Jadhav', 'Iyer', 'Nair', 'Gupta', 'Shinde', 'Chavan', 'Bhosale', 'Rao', 'Desai', 'Gokhale', 'Sawant']
+
+/** Same demo every time: a small seeded random generator. */
+function rng(seed: number) {
+  return () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296
+    return seed / 4294967296
+  }
+}
+
+const day = (iso: string) => new Date(`${iso}T00:00:00Z`)
+const addDays = (d: Date, n: number) => new Date(d.getTime() + n * 86_400_000)
+
+async function user(p: { name: string; mobile: string; email: string }, hash: string, isPlatformAdmin = false) {
+  return prisma.user.upsert({
+    where: { mobile: p.mobile },
+    update: { name: p.name, password: hash, isPlatformAdmin, isActive: true },
+    create: { ...p, password: hash, isPlatformAdmin },
+  })
+}
+
+interface DemoBuilding { name: string; totalFloors: number; unitsPerFloor: number; groundFloorUnits?: number; groundFloorCategory?: string; configuration: string; carpetAreaSqft: number }
+
+async function demoSociety(spec: { code: string; name: string; address: string; seed: number; buildings: DemoBuilding[]; members: { userId: string; role: string }[] }) {
+  const old = await prisma.society.findUnique({ where: { code: spec.code } })
+  if (old) await prisma.society.delete({ where: { id: old.id } })
+  const society = await prisma.society.create({
+    data: {
+      code: spec.code, name: spec.name, address: spec.address, city: 'Mumbai', state: 'Maharashtra', pincode: '400068',
+      registrationNumber: `BOM/HSG/${1000 + spec.seed}/1998`, registrationDate: day('1998-06-15'),
+      bankName: 'Saraswat Co-operative Bank', bankAccountName: spec.name, bankAccountNumber: '000000000000', bankIfsc: 'SRCB0000001',
+      upiId: `${spec.code.toLowerCase()}@upi`, contactNumbers: '022 2800 0000',
+    },
+  })
+  for (const m of spec.members) await prisma.societyMembership.create({ data: { ...m, societyId: society.id } })
+
+  const db = prisma.$extends(scopedTo(society.id))
+  const sid = society.id
+  const r = rng(spec.seed)
+  const pick = <T,>(list: T[]) => list[Math.floor(r() * list.length)]
+  const person = () => `${pick(FIRST)} ${pick(LAST)}`
+  const mobile = () => `98${String(Math.floor(r() * 1e8)).padStart(8, '0')}`
+  const today = new Date()
+  let certificateNo = 1
+  let slotNo = 1
+
+  for (const [index, b] of spec.buildings.entries()) {
+    const building = await db.building.create({ data: { societyId: sid, name: b.name, totalFloors: b.totalFloors, sequence: index } })
+    const planned = generateUnits(GeneratorSchema.parse({ ...b, prefixWithBuilding: true }))
+    for (const p of planned) {
+      const roll = r()
+      const tenanted = p.category === 'FLAT' ? roll < 0.22 : roll < 0.6
+      const vacant = !tenanted && r() < 0.06
+      const unit = await db.unit.create({
+        data: {
+          societyId: sid, buildingId: building.id, unitNumber: p.unitNumber, floorNumber: p.floorNumber, category: p.category,
+          configuration: p.configuration, carpetAreaSqft: p.carpetAreaSqft ?? (p.category === 'FLAT' ? b.carpetAreaSqft : 220 + Math.round(r() * 200)),
+          builtupAreaSqft: Math.round((p.carpetAreaSqft ?? b.carpetAreaSqft) * 1.2),
+          occupancy: tenanted ? 'TENANTED' : vacant ? 'VACANT' : r() < 0.1 ? 'OWNER_FAMILY' : 'OWNER_OCCUPIED',
+          openingBalancePaise: r() < 0.18 ? Math.round(1500 + r() * 30000) * 100 : 0,
+        },
+      })
+
+      // Owners: one or two, sharing a surname
+      const surname = pick(LAST)
+      const owners = r() < 0.55 ? [`${pick(FIRST)} ${surname}`, `${pick(FIRST)} ${surname}`] : [`${pick(FIRST)} ${surname}`]
+      const noOwner = r() < 0.03
+      if (!noOwner) {
+        for (const [i, name] of owners.entries()) {
+          await db.ownership.create({ data: { societyId: sid, unitId: unit.id, name, mobile: i === 0 ? mobile() : null, holderOrder: i + 1, fromDate: day(`${2000 + Math.floor(r() * 22)}-04-01`) } })
+        }
+      }
+
+      // Share certificate: usually matches the owners; sometimes missing, sometimes not updated after a sale
+      const certRoll = r()
+      if (certRoll > 0.07) {
+        const names = certRoll < 0.15 ? [person()] : owners
+        const no = certificateNo++
+        await db.shareCertificate.create({
+          data: {
+            societyId: sid, unitId: unit.id, certificateNo: String(no), holderNames: names, sharesCount: 5,
+            distinctiveFrom: (no - 1) * 5 + 1, distinctiveTo: no * 5, issuedOn: day('1998-08-01'),
+            lastUpdatedOn: day(`${2005 + Math.floor(r() * 19)}-0${1 + Math.floor(r() * 9)}-15`),
+          },
+        })
+      }
+
+      // Chain agreements: builder → first buyer, sometimes a resale; a copy is not always on file
+      const links = 1 + (r() < 0.4 ? 1 : 0)
+      if (r() > 0.08) {
+        for (let s = 1; s <= links; s++) {
+          await db.chainAgreement.create({
+            data: {
+              societyId: sid, unitId: unit.id, sequence: s, sellerNames: s === 1 ? 'Developer' : person(), buyerNames: s === links ? owners.join(', ') : person(),
+              agreementDate: day(`${1996 + s * 6}-05-10`), registrationNo: `BDR-${Math.floor(r() * 9000) + 1000}`, hasCopy: r() > 0.2,
+            },
+          })
+        }
+      }
+      if (r() > 0.25) await db.nomination.create({ data: { societyId: sid, unitId: unit.id, nomineeName: `${pick(FIRST)} ${surname}`, relationship: pick(['Son', 'Daughter', 'Spouse']), sharePercent: 100 } })
+
+      // Tenants: most agreements current, some expiring this month, some already expired
+      if (tenanted) {
+        const t = r()
+        const end = t < 0.15 ? addDays(today, -20 - Math.floor(r() * 120)) : t < 0.3 ? addDays(today, 5 + Math.floor(r() * 20)) : addDays(today, 60 + Math.floor(r() * 300))
+        await db.rentAgreement.create({
+          data: {
+            societyId: sid, unitId: unit.id, tenantNames: person(), tenantMobile: mobile(), startDate: addDays(end, -330), endDate: end,
+            registrationNo: `LL-${Math.floor(r() * 90000) + 10000}`, policeVerified: r() > 0.2, monthlyRentPaise: Math.round(18 + r() * 30) * 1000 * 100,
+          },
+        })
+      }
+
+      // Parking for about half the flats, with a car
+      if (p.category === 'FLAT' && r() < 0.5) {
+        const slot = await db.parkingSlot.create({ data: { societyId: sid, code: `P${slotNo++}`, location: pick(['Stilt', 'Podium', 'Open']), kind: 'CAR', covered: r() > 0.3 } })
+        await db.parkingAllotment.create({ data: { societyId: sid, slotId: slot.id, unitId: unit.id, fromDate: day('2015-01-01') } })
+        const reg = `MH0${1 + Math.floor(r() * 4)}${pick(['AB', 'CD', 'EF', 'GH', 'JK'])}${Math.floor(1000 + r() * 8999)}`
+        await db.vehicle.create({ data: { societyId: sid, unitId: unit.id, kind: 'CAR', registrationNo: reg, makeModel: pick(['Maruti Swift', 'Hyundai Creta', 'Honda City', 'Tata Nexon', 'Toyota Innova']), slotId: slot.id } })
+      }
+    }
+  }
+  // A few unallotted slots
+  for (let i = 0; i < 4; i++) await db.parkingSlot.create({ data: { societyId: sid, code: `P${slotNo++}`, location: 'Open', kind: 'CAR', covered: false } })
+
+  // Typical bill heads (rates a month, in paise), so a bill run can be tried straight away
+  const head = (sequence: number, data: Omit<Prisma.BillHeadUncheckedCreateInput, 'societyId' | 'sequence'>) => db.billHead.create({ data: { societyId: sid, sequence, ...data } })
+  const service = await head(1, { name: 'Service charges', method: 'PER_SQFT', ratePaise: 300, areaBasis: 'CARPET' })
+  await head(2, { name: 'Sinking fund', method: 'PER_SQFT', ratePaise: 50, areaBasis: 'CARPET' })
+  await head(3, { name: 'Repairs and maintenance fund', method: 'PER_SQFT', ratePaise: 75, areaBasis: 'CARPET' })
+  await head(4, { name: 'Water charges', method: 'BY_CATEGORY', rates: { FLAT: 30000, SHOP: 50000, OFFICE: 40000 } })
+  await head(5, { name: 'Parking charges', method: 'PER_PARKING_SLOT', ratePaise: 50000 })
+  await head(6, { name: 'Non-occupancy charges', method: 'PERCENT_OF_HEADS', percent: 10, baseHeadIds: [service.id], onlyTenanted: true })
+  return society
+}
+
+async function main() {
+  const hash = await bcrypt.hash(PASSWORD, 12)
+  const platform = await user(PEOPLE.platform, hash, true)
+  const secretary = await user(PEOPLE.secretary, hash)
+  const treasurer = await user(PEOPLE.treasurer, hash)
+  const auditor = await user(PEOPLE.auditor, hash)
+
+  const shanti = await demoSociety({
+    code: 'SHANTIKUNJ', name: 'Shanti Kunj Co-operative Housing Society Ltd.', address: 'Link Road, Dahisar (W)', seed: 7,
+    members: [{ userId: secretary.id, role: 'SECRETARY' }, { userId: treasurer.id, role: 'TREASURER' }, { userId: auditor.id, role: 'AUDITOR' }],
+    buildings: [
+      { name: 'A', totalFloors: 7, unitsPerFloor: 4, groundFloorUnits: 3, groundFloorCategory: 'SHOP', configuration: '2BHK', carpetAreaSqft: 640 },
+      { name: 'B', totalFloors: 5, unitsPerFloor: 4, configuration: '1BHK', carpetAreaSqft: 420 },
+      { name: 'C', totalFloors: 4, unitsPerFloor: 2, groundFloorUnits: 2, groundFloorCategory: 'OFFICE', configuration: '3BHK', carpetAreaSqft: 980 },
+    ],
+  })
+  await demoSociety({
+    code: 'SAGARDARSHAN', name: 'Sagar Darshan CHS Ltd.', address: 'Carter Road, Bandra (W)', seed: 21,
+    members: [{ userId: secretary.id, role: 'CHAIRMAN' }],
+    buildings: [{ name: 'Main', totalFloors: 6, unitsPerFloor: 2, configuration: '3BHK', carpetAreaSqft: 1150 }],
+  })
+  await prisma.user.update({ where: { id: secretary.id }, data: { lastSocietyId: shanti.id } })
+
+  const units = await prisma.unit.count()
+  console.log(`Seeded 2 societies, ${units} units. Users (mobile): platform ${platform.mobile}, secretary ${secretary.mobile}, treasurer ${treasurer.mobile}, auditor ${auditor.mobile}. Password: SEED_PASSWORD from .env (see .env.example)`)
+}
+
+main()
+  .catch((err) => { console.error(err); process.exit(1) })
+  .finally(() => prisma.$disconnect())

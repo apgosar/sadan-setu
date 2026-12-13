@@ -1,0 +1,675 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Money is stored as whole paise (Int) in columns named ...Paise; areas as square feet.
+// Every table a society owns carries societyId. Screens and routes read them only through the society-scoped client
+// (lib/db.ts `societyDb`), which adds the signed-in user's society to every query.
+
+// ─────────────────────────────────────────────
+// PEOPLE WHO SIGN IN
+// ─────────────────────────────────────────────
+
+/// Someone who signs in: an office bearer of one or more societies, or a platform administrator.
+model User {
+  id                String    @id @default(cuid())
+  name              String
+  /// WhatsApp mobile with country code, digits only ("919876543210"); used for OTP sign-in
+  mobile            String    @unique
+  email             String?   @unique
+  /// bcrypt hash; empty for someone who only signs in with an OTP
+  password          String?
+  isPlatformAdmin   Boolean   @default(false)
+  isActive          Boolean   @default(true)
+  tokenVersion      Int       @default(0)
+  passwordChangedAt DateTime?
+  /// The society they last worked in, opened at sign-in
+  lastSocietyId     String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  memberships SocietyMembership[]
+  auditLogs   AuditLog[]
+
+  @@map("users")
+}
+
+/// A user's role in one society (CHAIRMAN | SECRETARY | TREASURER | COMMITTEE | OFFICE_STAFF | AUDITOR; later MEMBER, DEVELOPER, PMC)
+model SocietyMembership {
+  id          String    @id @default(cuid())
+  userId      String
+  societyId   String
+  role        String
+  /// Shown next to the name ("Hon. Secretary", "Joint Treasurer")
+  designation String?
+  isActive    Boolean   @default(true)
+  fromDate    DateTime?
+  toDate      DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  society Society @relation(fields: [societyId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, societyId])
+  @@index([societyId])
+  @@map("society_memberships")
+}
+
+/// A one-time code sent on WhatsApp for signing in
+model LoginOtp {
+  id         String    @id @default(cuid())
+  mobile     String
+  codeHash   String
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([mobile, createdAt])
+  @@map("login_otps")
+}
+
+// ─────────────────────────────────────────────
+// SOCIETY AND ITS BUILDINGS
+// ─────────────────────────────────────────────
+
+model Society {
+  id                 String    @id @default(cuid())
+  name               String
+  /// Short code used in bill and receipt numbers ("GHS")
+  code               String    @unique
+  registrationNumber String?
+  registrationDate   DateTime?
+  address            String
+  city               String
+  state              String    @default("Maharashtra")
+  pincode            String?
+  pan                String?
+  gstin              String?
+  email              String?
+  /// Phone numbers members can call, as "+91 98200 00000, +91 …"
+  contactNumbers     String?
+  /// Bank details printed on bills
+  bankName           String?
+  bankAccountName    String?
+  bankAccountNumber  String?
+  bankIfsc           String?
+  upiId              String?
+  logoKey            String?
+  // Billing settings (Maharashtra model bye-laws as defaults; each society changes them)
+  /// MONTHLY | QUARTERLY | HALF_YEARLY
+  billingCycle        String    @default("MONTHLY")
+  /// Days from the bill date to the due date
+  billDueDays         Int       @default(15)
+  /// Simple interest a year on dues not paid by the due date
+  interestRatePercent Float     @default(21)
+  /// Days after the due date before interest starts
+  interestGraceDays   Int       @default(0)
+  /// Bill and receipt numbers: B/26-27/0001, R/26-27/0001
+  billPrefix          String    @default("B")
+  receiptPrefix       String    @default("R")
+  /// Bill lines rounded to whole rupees
+  roundBills          Boolean   @default(true)
+  /// Printed at the foot of every bill (payment instructions, notes)
+  billNote            String?
+  /// The date the dues brought forward (units' opening balances) were owed from; interest runs from here
+  openingBalanceDate  DateTime?
+  isActive           Boolean   @default(true)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  memberships     SocietyMembership[]
+  buildings       Building[]
+  units           Unit[]
+  owners          Ownership[]
+  certificates    ShareCertificate[]
+  shareTransfers  ShareTransfer[]
+  nominations     Nomination[]
+  chainAgreements ChainAgreement[]
+  rentAgreements  RentAgreement[]
+  parkingSlots    ParkingSlot[]
+  allotments      ParkingAllotment[]
+  vehicles        Vehicle[]
+  documents       Document[]
+  billHeads       BillHead[]
+  billRuns        BillRun[]
+  bills           Bill[]
+  billLines       BillLine[]
+  payments        Payment[]
+  auditLogs       AuditLog[]
+
+  @@map("societies")
+}
+
+/// A building or wing of the society
+model Building {
+  id          String   @id @default(cuid())
+  societyId   String
+  name        String
+  /// Floors above ground (ground = 0)
+  totalFloors Int
+  sequence    Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  society Society @relation(fields: [societyId], references: [id], onDelete: Cascade)
+  units   Unit[]
+
+  @@unique([societyId, name])
+  @@index([societyId])
+  @@map("buildings")
+}
+
+/// A flat, shop, office, garage or other unit that has a member of the society
+model Unit {
+  id                String    @id @default(cuid())
+  societyId         String
+  buildingId        String
+  floorNumber       Int
+  unitNumber        String
+  /// FLAT | SHOP | OFFICE | GARAGE | OTHER
+  category          String    @default("FLAT")
+  /// 1BHK, 2BHK, Shop ...
+  configuration     String    @default("")
+  carpetAreaSqft    Float?
+  builtupAreaSqft   Float?
+  /// The area written in the member's agreement, when it differs from both of the above
+  agreementAreaSqft Float?
+  /// OWNER_OCCUPIED | OWNER_FAMILY | TENANTED | VACANT
+  occupancy         String    @default("OWNER_OCCUPIED")
+  occupiedSince     DateTime?
+  /// Who receives bills and notices when the unit has several owners
+  billingName       String?
+  billingMobile     String?
+  /// Dues brought forward from before the app (positive = the member owes the society)
+  openingBalancePaise Int     @default(0)
+  notes             String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  society         Society            @relation(fields: [societyId], references: [id], onDelete: Cascade)
+  building        Building           @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  owners          Ownership[]
+  certificates    ShareCertificate[]
+  nominations     Nomination[]
+  chainAgreements ChainAgreement[]
+  rentAgreements  RentAgreement[]
+  allotments      ParkingAllotment[]
+  vehicles        Vehicle[]
+  documents       Document[]
+  bills           Bill[]
+  payments        Payment[]
+
+  @@unique([buildingId, unitNumber])
+  @@index([societyId])
+  @@index([buildingId, floorNumber])
+  @@map("units")
+}
+
+// ─────────────────────────────────────────────
+// OWNERSHIP AND SHARE CERTIFICATES
+// ─────────────────────────────────────────────
+
+/// An owner (member) of a unit. Past owners stay with an end date.
+model Ownership {
+  id           String    @id @default(cuid())
+  societyId    String
+  unitId       String
+  name         String
+  mobile       String?
+  email        String?
+  /// 1 = first name on the share certificate, 2 = second ...
+  holderOrder  Int       @default(1)
+  sharePercent Float?
+  fromDate     DateTime?
+  toDate       DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  society Society @relation(fields: [societyId], references: [id], onDelete: Cascade)
+  unit    Unit    @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@index([societyId])
+  @@index([unitId])
+  @@map("ownerships")
+}
+
+/// A share certificate issued for a unit. holderNames is who it stands in the name of now, in order.
+model ShareCertificate {
+  id              String    @id @default(cuid())
+  societyId       String
+  unitId          String
+  certificateNo   String
+  distinctiveFrom Int?
+  distinctiveTo   Int?
+  sharesCount     Int?
+  issuedOn        DateTime?
+  holderNames     String[]
+  /// When the names on it were last changed (an endorsement), or the issue date
+  lastUpdatedOn   DateTime?
+  /// CURRENT | CANCELLED | DUPLICATE_ISSUED
+  status          String    @default("CURRENT")
+  notes           String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  society   Society         @relation(fields: [societyId], references: [id], onDelete: Cascade)
+  unit      Unit            @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  transfers ShareTransfer[]
+
+  @@unique([societyId, certificateNo])
+  @@index([unitId])
+  @@map("share_certificates")
+}
+
+/// An endorsement on a share certificate: the names changed from one set to another
+model ShareTransfer {
+  id               String    @id @default(cuid())
+  societyId        String
+  certificateId    String
+  fromNames        String[]
+  toNames          String[]
+  /// SALE | TRANSMISSION | GIFT | ADDITION | DELETION | CORRECTION
+  reason           String
+  resolutionDate   DateTime?
+  transferDate     DateTime
+  transferPremiumPaise Int   @default(0)
+  notes            String?
+  createdById      String?
+  createdAt        DateTime  @default(now())
+
+  society     Society          @relation(fields: [societyId], references: [id], onDelete: Cascade)
+  certificate ShareCertificate @relation(fields: [certificateId], references: [id], onDelete: Cascade)
+
+  @@index([societyId])
+  @@index([certificateId])
+  @@map("share_transfers")
+}
+
+/// A nomination made by the member of a unit
+model Nomination {
+  id           String    @id @default(cuid())
+  societyId    String
+  unitId       String
+  nomineeName  String
+  relationship String?
+  sharePercent Float?
+  nominatedOn  DateTime?
+  recordedOn   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  society Society @relation(fields: [societyId], references: [id], onDelete: Cascade)
+  unit    Unit    @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@index([unitId])
+  @@index([societyId])
+  @@map("nominations")
+}
+
+/// One link in the chain of agreements of a unit, from the builder's first sale onwards (sequence 1 = first)
+model ChainAgreement {
+  id               String    @id @default(cuid())
+  societyId        String
+  unitId           String
+  sequence         Int
+  sellerNames      String
+  buyerNames       String
+  agreementDate    DateTime?
+  registrationNo   String?
+  stampDutyPaise   Int?
+  /// The scan is attached as a Document, so the chain can be checked for gaps
+  hasCopy          Boolean   @default(false)
+  notes            String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  society Society @relation(fields: [societyId], references: [id], onDelete: Cascade)
+  unit    Unit    @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@index([unitId])
+  @@index([societyId])
+  @@map("chain_agreements")
+}
+
+// ─────────────────────────────────────────────
+// TENANTS
+// ─────────────────────────────────────────────
+
+/// A leave and licence (rent) agreement for a unit
+model RentAgreement {
+  id               String    @id @default(cuid())
+  societyId        String
+  unitId           String
+  tenantNames      String
+  tenantMobile     String?
+  startDate        DateTime
+  endDate          DateTime
+  registrationNo   String?
+  policeVerified   Boolean   @default(false)
+  policeVerifiedOn DateTime?
+  nocIssuedOn      DateTime?
+  monthlyRentPaise Int?
+  /// The tenant has left before the end date
+  endedOn          DateTime?
+  notes            String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  society Society @relation(fields: [societyId], references: [id], onDelete: Cascade)
+  unit    Unit    @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@index([unitId])
+  @@index([societyId, endDate])
+  @@map("rent_agreements")
+}
+
+// ─────────────────────────────────────────────
+// PARKING AND VEHICLES
+// ─────────────────────────────────────────────
+
+model ParkingSlot {
+  id        String   @id @default(cuid())
+  societyId String
+  code      String
+  /// Stilt, Podium 1, Open, Basement ...
+  location  String?
+  /// CAR | TWO_WHEELER | STACK
+  kind      String   @default("CAR")
+  covered   Boolean  @default(true)
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  society    Society            @relation(fields: [societyId], references: [id], onDelete: Cascade)
+  allotments ParkingAllotment[]
+  vehicles   Vehicle[]
+
+  @@unique([societyId, code])
+  @@map("parking_slots")
+}
+
+/// A parking slot allotted to a unit. The current allotment has no end date.
+model ParkingAllotment {
+  id         String    @id @default(cuid())
+  societyId  String
+  slotId     String
+  unitId     String
+  fromDate   DateTime?
+  toDate     DateTime?
+  chargeable Boolean   @default(true)
+  createdAt  DateTime  @default(now())
+
+  society Society     @relation(fields: [societyId], references: [id], onDelete: Cascade)
+  slot    ParkingSlot @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  unit    Unit        @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@index([unitId])
+  @@index([slotId])
+  @@index([societyId])
+  @@map("parking_allotments")
+}
+
+model Vehicle {
+  id             String   @id @default(cuid())
+  societyId      String
+  unitId         String
+  /// CAR | TWO_WHEELER | OTHER
+  kind           String   @default("CAR")
+  registrationNo String
+  makeModel      String?
+  ownerName      String?
+  stickerNo      String?
+  slotId         String?
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  society Society      @relation(fields: [societyId], references: [id], onDelete: Cascade)
+  unit    Unit         @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  slot    ParkingSlot? @relation(fields: [slotId], references: [id], onDelete: SetNull)
+
+  @@unique([societyId, registrationNo])
+  @@index([unitId])
+  @@map("vehicles")
+}
+
+// ─────────────────────────────────────────────
+// DOCUMENTS
+// ─────────────────────────────────────────────
+
+/// A scanned or uploaded file. kind: SHARE_CERTIFICATE | AGREEMENT | RENT_AGREEMENT | POLICE_VERIFICATION | NOC | NOMINATION | ID_PROOF | OTHER
+model Document {
+  id           String   @id @default(cuid())
+  societyId    String
+  unitId       String?
+  kind         String
+  title        String
+  /// What the file belongs to inside the unit (a chain agreement, a rent agreement ...), when it is not the unit itself
+  entityType   String?
+  entityId     String?
+  storageKey   String
+  fileName     String
+  mimeType     String
+  sizeBytes    Int
+  uploadedById String?
+  createdAt    DateTime @default(now())
+
+  society Society @relation(fields: [societyId], references: [id], onDelete: Cascade)
+  unit    Unit?   @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@index([societyId])
+  @@index([unitId])
+  @@index([entityType, entityId])
+  @@map("documents")
+}
+
+// ─────────────────────────────────────────────
+// MAINTENANCE BILLS AND PAYMENTS
+// ─────────────────────────────────────────────
+
+/// One charge on the maintenance bill (service charges, sinking fund, repairs fund, non-occupancy ...). Rates are per month.
+model BillHead {
+  id          String   @id @default(cuid())
+  societyId   String
+  name        String
+  /// PER_SQFT | FIXED | BY_CATEGORY | BY_CONFIGURATION | PER_PARKING_SLOT | PERCENT_OF_HEADS | MANUAL (see lib/billing/heads.ts)
+  method      String
+  /// The rate a month: paise per sq ft (PER_SQFT), paise per unit (FIXED) or per slot (PER_PARKING_SLOT)
+  ratePaise   Int?
+  /// PER_SQFT: CARPET | BUILTUP | AGREEMENT
+  areaBasis   String?
+  /// BY_CATEGORY / BY_CONFIGURATION: paise a month for each category or configuration ({"FLAT": 150000, "SHOP": 250000})
+  rates       Json?
+  /// PERCENT_OF_HEADS: the percentage, and the heads it is a percentage of
+  percent     Float?
+  baseHeadIds String[]
+  /// Unit categories it applies to; empty = all
+  categories  String[]
+  /// Only units given on rent (non-occupancy charges)
+  onlyTenanted Boolean @default(false)
+  sequence    Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  society Society    @relation(fields: [societyId], references: [id], onDelete: Cascade)
+  lines   BillLine[]
+
+  @@index([societyId])
+  @@map("bill_heads")
+}
+
+/// The bills of one period for every unit: made as drafts, checked, then issued (numbered) and sent
+model BillRun {
+  id          String    @id @default(cuid())
+  societyId   String
+  periodStart DateTime
+  periodEnd   DateTime
+  /// "April 2026", "Apr–Jun 2026"
+  label       String
+  billDate    DateTime
+  dueDate     DateTime
+  /// DRAFT | ISSUED
+  status      String    @default("DRAFT")
+  issuedAt    DateTime?
+  createdById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  society Society @relation(fields: [societyId], references: [id], onDelete: Cascade)
+  bills   Bill[]
+
+  @@unique([societyId, periodStart])
+  @@index([societyId])
+  @@map("bill_runs")
+}
+
+/// A unit's maintenance bill. Only ISSUED bills count in the unit's dues.
+model Bill {
+  id                   String    @id @default(cuid())
+  societyId            String
+  runId                String
+  unitId               String
+  /// Given when the run is issued
+  number               String?
+  billDate             DateTime
+  dueDate              DateTime
+  /// The heads of this period
+  chargesPaise         Int       @default(0)
+  /// Interest on dues paid late or still unpaid, since the unit's previous bill
+  interestPaise        Int       @default(0)
+  /// What the unit owed (positive) or had paid in advance (negative) on the bill date, before this bill
+  previousBalancePaise Int       @default(0)
+  /// previous balance + charges + interest
+  totalDuePaise        Int       @default(0)
+  /// DRAFT | ISSUED | CANCELLED
+  status               String    @default("DRAFT")
+  billedToName         String?
+  billedToMobile       String?
+  /// NOT_SENT | QUEUED | SENT | SIMULATED | FAILED
+  sendStatus           String    @default("NOT_SENT")
+  sentAt               DateTime?
+  sendError            String?
+  cancelledReason      String?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  society Society    @relation(fields: [societyId], references: [id], onDelete: Cascade)
+  run     BillRun    @relation(fields: [runId], references: [id], onDelete: Cascade)
+  unit    Unit       @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  lines   BillLine[]
+
+  @@unique([runId, unitId])
+  @@unique([societyId, number])
+  @@index([societyId, status])
+  @@index([unitId])
+  @@map("bills")
+}
+
+model BillLine {
+  id          String  @id @default(cuid())
+  societyId   String
+  billId      String
+  headId      String?
+  name        String
+  amountPaise Int
+  /// How the amount was worked out ("650 sq ft × ₹3.50 × 3 months")
+  basis       String?
+  sequence    Int     @default(0)
+
+  society Society   @relation(fields: [societyId], references: [id], onDelete: Cascade)
+  bill    Bill      @relation(fields: [billId], references: [id], onDelete: Cascade)
+  head    BillHead? @relation(fields: [headId], references: [id], onDelete: SetNull)
+
+  @@index([billId])
+  @@index([societyId])
+  @@map("bill_lines")
+}
+
+/// Money received from a unit. Only RECORDED payments count in the unit's dues; a bounced cheque or a reversal stays for the record.
+model Payment {
+  id               String    @id @default(cuid())
+  societyId        String
+  unitId           String
+  amountPaise      Int
+  paidOn           DateTime
+  /// UPI | NEFT | IMPS | CHEQUE | CASH | OTHER
+  mode             String
+  /// UTR / transaction id, or the cheque number
+  reference        String?
+  bankName         String?
+  payerName        String?
+  chequeDate       DateTime?
+  /// The photo of the UPI screenshot or cheque, in the storage bucket
+  proofKey         String?
+  proofMimeType    String?
+  /// What Gemini read from the photo, kept to compare with what was saved
+  reading          Json?
+  receiptNo        String?
+  /// RECORDED | BOUNCED | REVERSED
+  status           String    @default("RECORDED")
+  statusDate       DateTime?
+  statusReason     String?
+  receiptSentAt    DateTime?
+  notes            String?
+  enteredById      String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  society Society @relation(fields: [societyId], references: [id], onDelete: Cascade)
+  unit    Unit    @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@unique([societyId, receiptNo])
+  @@index([societyId, paidOn])
+  @@index([unitId])
+  @@index([societyId, reference])
+  @@map("payments")
+}
+
+// ─────────────────────────────────────────────
+// SYSTEM
+// ─────────────────────────────────────────────
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  societyId  String?
+  userId     String?
+  entityType String
+  entityId   String
+  action     String
+  oldValues  Json?
+  newValues  Json?
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  society Society? @relation(fields: [societyId], references: [id], onDelete: SetNull)
+  user    User?    @relation(fields: [userId], references: [id])
+
+  @@index([societyId, createdAt])
+  @@index([entityType, entityId])
+  @@map("audit_logs")
+}
+
+model NumberSequence {
+  key   String @id
+  value Int
+
+  @@map("number_sequences")
+}
+
+model RateLimitBucket {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+
+  @@index([resetAt])
+  @@map("rate_limits")
+}

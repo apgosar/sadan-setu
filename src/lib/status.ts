@@ -1,0 +1,202 @@
+/**
+ * Single source of truth for every status shown in the app: labels, badge classes and building-view colours.
+ * Client-safe (no server imports). If you add or rename a status, change it here only.
+ */
+
+export interface StatusStyle {
+  label: string
+  badge: string
+}
+
+export const humanize = (s: string) => s.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())
+
+// ── Units ─────────────────────────────────────────────────────────────────────
+
+export const UNIT_CATEGORIES = [
+  { value: 'FLAT', label: 'Flat' },
+  { value: 'SHOP', label: 'Shop' },
+  { value: 'OFFICE', label: 'Office' },
+  { value: 'GARAGE', label: 'Garage' },
+  { value: 'OTHER', label: 'Other' },
+] as const
+export type UnitCategory = (typeof UNIT_CATEGORIES)[number]['value']
+export const UNIT_CATEGORY_VALUES = UNIT_CATEGORIES.map((c) => c.value) as unknown as readonly [UnitCategory, ...UnitCategory[]]
+export const categoryLabel = (c: string) => UNIT_CATEGORIES.find((x) => x.value === c)?.label ?? humanize(c)
+
+export const OCCUPANCY: Record<string, StatusStyle> = {
+  OWNER_OCCUPIED: { label: 'Owner occupied', badge: 'badge-success' },
+  OWNER_FAMILY: { label: "Owner's family", badge: 'badge-success' },
+  TENANTED: { label: 'Tenanted', badge: 'badge-info' },
+  VACANT: { label: 'Vacant / locked', badge: 'badge-muted' },
+}
+export const OCCUPANCY_VALUES = Object.keys(OCCUPANCY) as [string, ...string[]]
+export const occupancyLabel = (s: string) => OCCUPANCY[s]?.label ?? humanize(s)
+
+// ── Rent agreements ───────────────────────────────────────────────────────────
+
+/** A rent agreement counts as expiring this many days before its end date. */
+export const RENT_EXPIRING_DAYS = 30
+
+export const RENT_STATUS: Record<string, StatusStyle> = {
+  ACTIVE: { label: 'Active', badge: 'badge-success' },
+  EXPIRING: { label: 'Expiring soon', badge: 'badge-warning' },
+  EXPIRED: { label: 'Expired', badge: 'badge-danger' },
+  ENDED: { label: 'Ended', badge: 'badge-muted' },
+}
+
+export function rentStatus(a: { endDate: Date | string; endedOn?: Date | string | null }, today = new Date()): keyof typeof RENT_STATUS {
+  if (a.endedOn) return 'ENDED'
+  const end = new Date(a.endDate)
+  const days = (end.getTime() - today.getTime()) / 86_400_000
+  if (days < 0) return 'EXPIRED'
+  if (days <= RENT_EXPIRING_DAYS) return 'EXPIRING'
+  return 'ACTIVE'
+}
+
+// ── Share certificates ────────────────────────────────────────────────────────
+
+export const CERTIFICATE_STATUS: Record<string, StatusStyle> = {
+  CURRENT: { label: 'Current', badge: 'badge-success' },
+  CANCELLED: { label: 'Cancelled', badge: 'badge-muted' },
+  DUPLICATE_ISSUED: { label: 'Duplicate issued', badge: 'badge-warning' },
+}
+
+export const TRANSFER_REASONS = [
+  { value: 'SALE', label: 'Sale' },
+  { value: 'TRANSMISSION', label: 'Transmission (death of member)' },
+  { value: 'GIFT', label: 'Gift' },
+  { value: 'ADDITION', label: 'Name added' },
+  { value: 'DELETION', label: 'Name removed' },
+  { value: 'CORRECTION', label: 'Correction of name' },
+] as const
+export const transferReasonLabel = (r: string) => TRANSFER_REASONS.find((x) => x.value === r)?.label ?? humanize(r)
+
+// ── Parking and vehicles ──────────────────────────────────────────────────────
+
+export const PARKING_KINDS = [
+  { value: 'CAR', label: 'Car' },
+  { value: 'TWO_WHEELER', label: 'Two-wheeler' },
+  { value: 'STACK', label: 'Stack (puzzle)' },
+] as const
+export const parkingKindLabel = (k: string) => PARKING_KINDS.find((x) => x.value === k)?.label ?? humanize(k)
+
+export const VEHICLE_KINDS = [
+  { value: 'CAR', label: 'Car' },
+  { value: 'TWO_WHEELER', label: 'Two-wheeler' },
+  { value: 'OTHER', label: 'Other' },
+] as const
+export const vehicleKindLabel = (k: string) => VEHICLE_KINDS.find((x) => x.value === k)?.label ?? humanize(k)
+
+// ── Documents ─────────────────────────────────────────────────────────────────
+
+export const DOCUMENT_KINDS = [
+  { value: 'SHARE_CERTIFICATE', label: 'Share certificate' },
+  { value: 'TRANSFER_PAPERS', label: 'Transfer papers' },
+  { value: 'AGREEMENT', label: 'Sale agreement' },
+  { value: 'INDEX_II', label: 'Index II' },
+  { value: 'RENT_AGREEMENT', label: 'Rent agreement' },
+  { value: 'POLICE_VERIFICATION', label: 'Police verification' },
+  { value: 'NOC', label: 'NOC' },
+  { value: 'NOMINATION', label: 'Nomination form' },
+  { value: 'ID_PROOF', label: 'ID proof' },
+  { value: 'VEHICLE_RC', label: 'Vehicle RC book' },
+  { value: 'PARKING_LETTER', label: 'Parking allotment letter' },
+  { value: 'OTHER', label: 'Other' },
+] as const
+export type DocumentKind = (typeof DOCUMENT_KINDS)[number]['value']
+export const documentKindLabel = (k: string) => DOCUMENT_KINDS.find((x) => x.value === k)?.label ?? humanize(k)
+
+// ── Bills and payments ────────────────────────────────────────────────────────
+
+export const RUN_STATUS: Record<string, StatusStyle> = {
+  DRAFT: { label: 'Draft', badge: 'badge-warning' },
+  ISSUED: { label: 'Issued', badge: 'badge-success' },
+}
+
+export const BILL_STATUS: Record<string, StatusStyle> = {
+  DRAFT: { label: 'Draft', badge: 'badge-warning' },
+  ISSUED: { label: 'Issued', badge: 'badge-success' },
+  CANCELLED: { label: 'Cancelled', badge: 'badge-muted' },
+}
+
+/** Whether a bill or receipt has gone out on WhatsApp */
+export const SEND_STATUS: Record<string, StatusStyle> = {
+  NOT_SENT: { label: 'Not sent', badge: 'badge-muted' },
+  QUEUED: { label: 'Sending', badge: 'badge-info' },
+  SENT: { label: 'Sent', badge: 'badge-success' },
+  SIMULATED: { label: 'Sent (test mode)', badge: 'badge-info' },
+  FAILED: { label: 'Not delivered', badge: 'badge-danger' },
+  NO_MOBILE: { label: 'No mobile number', badge: 'badge-warning' },
+}
+
+export const PAYMENT_MODES = [
+  { value: 'UPI', label: 'UPI' },
+  { value: 'NEFT', label: 'NEFT / RTGS' },
+  { value: 'IMPS', label: 'IMPS' },
+  { value: 'CHEQUE', label: 'Cheque' },
+  { value: 'CASH', label: 'Cash' },
+  { value: 'OTHER', label: 'Other' },
+] as const
+export type PaymentMode = (typeof PAYMENT_MODES)[number]['value']
+export const PAYMENT_MODE_VALUES = PAYMENT_MODES.map((m) => m.value) as unknown as readonly [PaymentMode, ...PaymentMode[]]
+export const paymentModeLabel = (m: string) => PAYMENT_MODES.find((x) => x.value === m)?.label ?? humanize(m)
+/** What the reference of a payment is called for its mode */
+export const referenceLabel = (mode: string) => (mode === 'CHEQUE' ? 'Cheque no.' : mode === 'CASH' ? 'Reference (optional)' : 'UTR / transaction id')
+
+export const PAYMENT_STATUS: Record<string, StatusStyle> = {
+  RECORDED: { label: 'Received', badge: 'badge-success' },
+  BOUNCED: { label: 'Cheque bounced', badge: 'badge-danger' },
+  REVERSED: { label: 'Reversed', badge: 'badge-muted' },
+}
+
+// ── Building view: what a unit's colour shows ────────────────────────────────
+
+/**
+ * The building view colours every unit by one of these. Each mode has its own statuses, so a unit carries one status
+ * per mode (see lib/unit-health.ts) and the view picks the one for the chosen mode.
+ */
+export const COLOR_MODES = [
+  { value: 'occupancy', label: 'Occupancy' },
+  { value: 'dues', label: 'Dues' },
+  { value: 'records', label: 'Records' },
+] as const
+export type ColorMode = (typeof COLOR_MODES)[number]['value']
+
+type Tone = { fill: string; stroke: string; top: string }
+const GREEN: Tone = { fill: '#052e16', stroke: '#16a34a', top: '#22c55e' }
+const TEAL: Tone = { fill: '#134e4a', stroke: '#0d9488', top: '#14b8a6' }
+const BLUE: Tone = { fill: '#1f2a44', stroke: '#3f5b94', top: '#5f7fb8' }
+const AMBER: Tone = { fill: '#3a2c14', stroke: '#9a6f1d', top: '#d59a35' }
+const RED: Tone = { fill: '#3b0d0d', stroke: '#b91c1c', top: '#ef4444' }
+const GREY: Tone = { fill: '#202326', stroke: '#51565b', top: '#7b8187' }
+
+export interface UnitColorStatus extends StatusStyle, Tone {
+  mode: ColorMode
+}
+
+/** Every colour status, in legend order within its mode. */
+export const UNIT_COLOR_STATUS: Record<string, UnitColorStatus> = {
+  OWNER_OCCUPIED: { mode: 'occupancy', label: 'Owner occupied', badge: 'badge-success', ...GREEN },
+  OWNER_FAMILY: { mode: 'occupancy', label: "Owner's family", badge: 'badge-success', ...TEAL },
+  TENANTED: { mode: 'occupancy', label: 'Tenanted', badge: 'badge-info', ...BLUE },
+  TENANT_AGREEMENT_EXPIRED: { mode: 'occupancy', label: 'Tenanted, agreement expired', badge: 'badge-danger', ...RED },
+  VACANT: { mode: 'occupancy', label: 'Vacant / locked', badge: 'badge-muted', ...GREY },
+
+  DUES_CLEAR: { mode: 'dues', label: 'Paid up', badge: 'badge-success', ...GREEN },
+  DUES_PENDING: { mode: 'dues', label: 'Due', badge: 'badge-warning', ...AMBER },
+  DUES_OVERDUE: { mode: 'dues', label: 'Overdue over 90 days', badge: 'badge-danger', ...RED },
+
+  RECORDS_OK: { mode: 'records', label: 'Records complete', badge: 'badge-success', ...GREEN },
+  RECORDS_ATTENTION: { mode: 'records', label: 'Needs attention', badge: 'badge-warning', ...AMBER },
+  RECORDS_MISSING: { mode: 'records', label: 'Key records missing', badge: 'badge-danger', ...RED },
+}
+
+export const colorStatusesOf = (mode: ColorMode) => Object.keys(UNIT_COLOR_STATUS).filter((k) => UNIT_COLOR_STATUS[k].mode === mode)
+export const colorStatusLabel = (s: string) => UNIT_COLOR_STATUS[s]?.label ?? humanize(s)
+
+// ── Office bearers ────────────────────────────────────────────────────────────
+
+export const ACTIVE_STATUS: Record<string, StatusStyle> = {
+  ACTIVE: { label: 'Active', badge: 'badge-success' },
+  INACTIVE: { label: 'Inactive', badge: 'badge-muted' },
+}
