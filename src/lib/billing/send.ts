@@ -1,11 +1,10 @@
-import crypto from 'crypto'
 import { audit } from '@/lib/audit'
 import type { SocietyDb } from '@/lib/db'
 import { fail } from '@/lib/errors'
 import { formatDate, formatMoney } from '@/lib/format'
 import { logger } from '@/lib/logger'
-import { getPresignedUrl, uploadFile } from '@/lib/storage'
-import { MAINTENANCE_BILL_TEMPLATE, PAYMENT_RECEIPT_TEMPLATE, resolveTemplateId, sendWhatsApp, whatsappConfigured } from '@/lib/whatsapp'
+import { MAINTENANCE_BILL_TEMPLATE, PAYMENT_RECEIPT_TEMPLATE, sendWhatsApp } from '@/lib/whatsapp'
+import { pdfLink, requireTemplate } from '@/lib/whatsapp-pdf'
 import { billPdf, receiptPdf } from './pdf'
 import { unitMobile } from './billable'
 
@@ -15,22 +14,9 @@ import { unitMobile } from './billable'
  * approved. A run's bills are sent one after another in the background; each bill keeps its own status.
  */
 
-/** A link WhatsApp can fetch the PDF from: a copy in the bucket with a signed link valid for a week. */
-async function documentLink(societyId: string, pdf: Buffer): Promise<string | undefined> {
-  if ((process.env.STORAGE_PROVIDER ?? 'local') === 'local') return undefined // a local file cannot be fetched by WhatsApp
-  const fileName = `${crypto.randomUUID()}.pdf`
-  const folder = `societies/${societyId}/shared`
-  await uploadFile({ buffer: pdf, mimeType: 'application/pdf', folder, fileName })
-  return getPresignedUrl(`${folder}/${fileName}`, 7 * 24 * 3600)
-}
-
-function checkTemplate(template: string) {
-  if (whatsappConfigured() && !resolveTemplateId(template)) throw fail('unavailable', 'Sending on WhatsApp is not set up yet. Ask the administrator to add the WhatsApp template')
-}
-
 /** Sends one issued bill. Records the outcome on the bill; does not throw for a failed send. */
 export async function sendBill(db: SocietyDb, societyId: string, billId: string, userId?: string) {
-  checkTemplate(MAINTENANCE_BILL_TEMPLATE)
+  requireTemplate(MAINTENANCE_BILL_TEMPLATE)
   const { pdf, fileName, data } = await billPdf(db, societyId, billId)
   const { bill, society } = data
   if (bill.status !== 'ISSUED') throw fail('invalid', 'Only issued bills can be sent')
@@ -51,7 +37,7 @@ export async function sendBill(db: SocietyDb, societyId: string, billId: string,
       templateName: MAINTENANCE_BILL_TEMPLATE,
       message: `Maintenance bill ${bill.number} for ${bill.unit.unitNumber}`,
       templateBodyParams: [society.name, bill.unit.unitNumber, bill.run.label, formatMoney(Math.max(bill.totalDuePaise, 0) / 100), formatDate(bill.dueDate)],
-      documentHeaderUrl: await documentLink(societyId, pdf),
+      documentHeaderUrl: await pdfLink(societyId, pdf),
       documentHeaderFilename: fileName,
     })
     const status = result.status === 'simulated' ? 'SIMULATED' : 'SENT'
@@ -67,7 +53,7 @@ export async function sendBill(db: SocietyDb, societyId: string, billId: string,
 
 /** Marks a run's bills for sending: the ones not sent yet, or every one when `again`. Returns how many. */
 export async function queueRun(db: SocietyDb, runId: string, again: boolean) {
-  checkTemplate(MAINTENANCE_BILL_TEMPLATE)
+  requireTemplate(MAINTENANCE_BILL_TEMPLATE)
   const run = await db.billRun.findUnique({ where: { id: runId }, select: { status: true } })
   if (!run) throw fail('notFound', 'Bill run not found')
   if (run.status !== 'ISSUED') throw fail('invalid', 'Issue the bills before sending them')
@@ -97,7 +83,7 @@ export async function sendQueued(db: SocietyDb, societyId: string, runId: string
 
 /** Sends a payment's receipt to the unit's billing mobile (or first owner with a mobile). */
 export async function sendReceipt(db: SocietyDb, societyId: string, paymentId: string, userId: string) {
-  checkTemplate(PAYMENT_RECEIPT_TEMPLATE)
+  requireTemplate(PAYMENT_RECEIPT_TEMPLATE)
   const { pdf, fileName, data } = await receiptPdf(db, societyId, paymentId)
   const { payment: p, society } = data
   if (p.status !== 'RECORDED') throw fail('invalid', 'This payment was bounced or reversed: there is no receipt to send')
@@ -108,7 +94,7 @@ export async function sendReceipt(db: SocietyDb, societyId: string, paymentId: s
     templateName: PAYMENT_RECEIPT_TEMPLATE,
     message: `Receipt ${p.receiptNo} for ${p.unit.unitNumber}`,
     templateBodyParams: [society.name, formatMoney(p.amountPaise / 100), p.unit.unitNumber, formatDate(p.paidOn), p.receiptNo ?? ''],
-    documentHeaderUrl: await documentLink(societyId, pdf),
+    documentHeaderUrl: await pdfLink(societyId, pdf),
     documentHeaderFilename: fileName,
   }).catch(() => { throw fail('unavailable', 'WhatsApp did not accept the message. Try again in a few minutes') })
   await db.payment.update({ where: { id: paymentId }, data: { receiptSentAt: new Date() } })

@@ -101,6 +101,8 @@ export const DOCUMENT_KINDS = [
   { value: 'ID_PROOF', label: 'ID proof' },
   { value: 'VEHICLE_RC', label: 'Vehicle RC book' },
   { value: 'PARKING_LETTER', label: 'Parking allotment letter' },
+  { value: 'REDEV_OFFER', label: 'Developer\'s offer' },
+  { value: 'REDEV_DRAWINGS', label: 'Plans and drawings' },
   { value: 'OTHER', label: 'Other' },
 ] as const
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number]['value']
@@ -147,6 +149,15 @@ export const PAYMENT_STATUS: Record<string, StatusStyle> = {
   RECORDED: { label: 'Received', badge: 'badge-success' },
   BOUNCED: { label: 'Cheque bounced', badge: 'badge-danger' },
   REVERSED: { label: 'Reversed', badge: 'badge-muted' },
+}
+
+// ── Redevelopment ─────────────────────────────────────────────────────────────
+
+export const PROPOSAL_STATUS: Record<string, StatusStyle> = {
+  RECEIVED: { label: 'Received', badge: 'badge-info' },
+  SHORTLISTED: { label: 'Shortlisted', badge: 'badge-warning' },
+  SELECTED: { label: 'Selected', badge: 'badge-success' },
+  REJECTED: { label: 'Rejected', badge: 'badge-muted' },
 }
 
 // ── Building view: what a unit's colour shows ────────────────────────────────

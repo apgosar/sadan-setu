@@ -35,9 +35,8 @@ export function sniff(buffer: Buffer): string | null {
   return null
 }
 
-export async function saveDocument(db: SocietyDb, actor: { societyId: string; userId: string }, unitId: string, form: FormData) {
-  const unit = await db.unit.findUnique({ where: { id: unitId }, select: { id: true } })
-  if (!unit) throw fail('notFound', 'Unit not found')
+/** The uploaded file from the form, checked: present, not too large, really a PDF or a photo; and its kind and title. */
+async function checkedUpload(form: FormData) {
   const file = form.get('file')
   if (!(file instanceof File) || file.size === 0) throw fail('invalid', 'Choose a file to upload')
   if (file.size > MAX_DOCUMENT_BYTES) throw fail('invalid', 'The file is larger than 15 MB. Scan at a lower resolution')
@@ -45,22 +44,31 @@ export async function saveDocument(db: SocietyDb, actor: { societyId: string; us
   if (!DOCUMENT_KINDS.some((k) => k.value === kind)) throw fail('invalid', 'Choose what kind of document this is')
   const title = String(form.get('title') ?? '').trim().slice(0, 120) || (kind === 'OTHER' ? '' : DOCUMENT_KINDS.find((k) => k.value === kind)!.label)
   if (!title) throw fail('invalid', 'Say what this document is in the title')
-  const entity = await attachTarget(db, unitId, String(form.get('entityType') ?? ''), String(form.get('entityId') ?? ''))
   const buffer = Buffer.from(await file.arrayBuffer())
   const mimeType = sniff(buffer)
   if (!mimeType || !ALLOWED[mimeType]) throw fail('invalid', 'Upload a PDF or a photo (JPG, PNG, WebP or HEIC)')
+  return { buffer, mimeType, kind, title, originalName: file.name.slice(0, 200) }
+}
 
-  const fileName = `${crypto.randomUUID()}.${ALLOWED[mimeType]}`
-  const folder = `societies/${actor.societyId}/units/${unitId}`
-  await uploadFile({ buffer, mimeType, folder, fileName })
-  const { entityType, entityId } = entity
-
-  const doc = await db.document.create({
+/** Stores the file under the folder and records it. */
+async function store(db: SocietyDb, actor: { societyId: string; userId: string }, folder: string, upload: Awaited<ReturnType<typeof checkedUpload>>, owner: { unitId: string | null; entityType: string | null; entityId: string | null }) {
+  const fileName = `${crypto.randomUUID()}.${ALLOWED[upload.mimeType]}`
+  await uploadFile({ buffer: upload.buffer, mimeType: upload.mimeType, folder, fileName })
+  return db.document.create({
     data: {
-      societyId: actor.societyId, unitId, kind, title, entityType, entityId,
-      storageKey: `${folder}/${fileName}`, fileName: file.name.slice(0, 200) || fileName, mimeType, sizeBytes: buffer.length, uploadedById: actor.userId,
+      societyId: actor.societyId, ...owner, kind: upload.kind, title: upload.title,
+      storageKey: `${folder}/${fileName}`, fileName: upload.originalName || fileName, mimeType: upload.mimeType, sizeBytes: upload.buffer.length, uploadedById: actor.userId,
     },
   })
+}
+
+export async function saveDocument(db: SocietyDb, actor: { societyId: string; userId: string }, unitId: string, form: FormData) {
+  const unit = await db.unit.findUnique({ where: { id: unitId }, select: { id: true } })
+  if (!unit) throw fail('notFound', 'Unit not found')
+  const upload = await checkedUpload(form)
+  const { entityType, entityId } = await attachTarget(db, unitId, String(form.get('entityType') ?? ''), String(form.get('entityId') ?? ''))
+  const { kind, title } = upload
+  const doc = await store(db, actor, `societies/${actor.societyId}/units/${unitId}`, upload, { unitId, entityType, entityId })
   // A copy of a chain agreement is now on file
   if (entityType === 'chain' && entityId) await db.chainAgreement.update({ where: { id: entityId }, data: { hasCopy: true } })
   await audit({ societyId: actor.societyId, userId: actor.userId, entityType: 'document', entityId: doc.id, action: 'uploaded', newValues: { unitId, kind, title, entityType, entityId } })
@@ -74,6 +82,16 @@ async function attachTarget(db: SocietyDb, unitId: string, entityType: string, e
   const record = await findRecord(db, entityType, entityId)
   if (!record || record.unitId !== unitId) throw fail('invalid', `That ${RECORD_KINDS[entityType].singular} is not on this unit`)
   return { entityType, entityId }
+}
+
+/** A redevelopment proposal's papers (the developer's offer letter, drawings ...): not on any unit. */
+export async function saveProposalDocument(db: SocietyDb, actor: { societyId: string; userId: string }, proposalId: string, form: FormData) {
+  const proposal = await db.redevProposal.findUnique({ where: { id: proposalId }, select: { id: true } })
+  if (!proposal) throw fail('notFound', 'Proposal not found')
+  const upload = await checkedUpload(form)
+  const doc = await store(db, actor, `societies/${actor.societyId}/redevelopment/${proposalId}`, upload, { unitId: null, entityType: 'proposal', entityId: proposalId })
+  await audit({ societyId: actor.societyId, userId: actor.userId, entityType: 'document', entityId: doc.id, action: 'uploaded', newValues: { proposalId, kind: upload.kind, title: upload.title } })
+  return doc
 }
 
 export async function readDocument(db: SocietyDb, id: string) {

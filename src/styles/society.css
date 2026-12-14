@@ -123,7 +123,33 @@
 .proof-preview { width: 100%; max-height: 520px; object-fit: contain; border-radius: var(--radius-md); border: 1px solid var(--border-color); background: var(--bg-surface); }
 .suggestion-list { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 
+/* Redevelopment */
+.plain-fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.market-rate-field { flex: 0 1 260px; }
+.proposal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-4); }
+.proposal-card { padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); }
+.proposal-card.is-picked { border-color: var(--border-focus); }
+.proposal-name { font-weight: 600; font-size: var(--text-md); }
+.proposal-terms { display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-3); margin: 0; font-size: var(--text-sm); }
+.proposal-terms dt { color: var(--text-muted); }
+.proposal-terms dd { margin: 0; min-width: 0; }
+/* The comparison: terms down the side, proposals across; the side column stays put while the table scrolls */
+.compare-table th[scope="row"], .compare-table thead th:first-child { position: sticky; left: 0; z-index: 1; background: var(--bg-card); text-align: left; min-width: 160px; font-weight: 500; box-shadow: inset -1px 0 0 var(--border-color); }
+.compare-table thead th { vertical-align: bottom; white-space: nowrap; text-align: right; }
+.compare-table th.compare-offer { min-width: 150px; }
+.compare-table td { white-space: nowrap; }
+.compare-table td.amount { text-align: right; }
+.compare-table td.compare-text { white-space: normal; min-width: 180px; max-width: 280px; font-size: var(--text-sm); }
+.compare-table tr.compare-section th { text-align: left; background: var(--bg-muted); text-transform: uppercase; letter-spacing: 0.05em; font-size: var(--text-xs); color: var(--text-muted); position: static; }
+.compare-table tr.compare-strong th, .compare-table tr.compare-strong td { font-weight: 700; }
+.compare-table td.is-best { background: var(--color-success-light); color: var(--color-success); font-weight: 700; }
+.unit-offer { border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: var(--space-4); margin-top: var(--space-3); }
+.unit-offer.is-best { border-color: var(--color-success); }
+
 @media (max-width: 640px) {
+  .compare-table th[scope="row"], .compare-table thead th:first-child { min-width: 112px; max-width: 128px; white-space: normal; font-size: var(--text-xs); }
+  .compare-table th.compare-offer { min-width: 120px; }
+  .compare-table td.compare-text { min-width: 150px; font-size: var(--text-xs); }
   .record-list { grid-template-columns: 1fr; }
   .payment-entry { grid-template-columns: minmax(0, 1fr); }
   .upload-box > * { flex: 1 1 100%; }

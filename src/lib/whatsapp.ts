@@ -32,11 +32,20 @@ export const MAINTENANCE_BILL_TEMPLATE = 'maintenance_bill'
  */
 export const PAYMENT_RECEIPT_TEMPLATE = 'payment_receipt'
 
+/**
+ * REDEV_COMPARISON_TEMPLATE: Utility template with a DOCUMENT header (the comparison PDF). Body:
+ *   Dear Committee Member, the comparison of {{1}} redevelopment proposals for {{2}} is attached for your review.
+ *   Please go through it before the committee meeting. Thank you.
+ * params [number of proposals, society name]
+ */
+export const REDEV_COMPARISON_TEMPLATE = 'redevelopment_comparison'
+
 /** The env var that holds the Gupshup template ID (a UUID) of each template. */
 export const TEMPLATE_ENV: Record<string, string> = {
   [LOGIN_OTP_TEMPLATE]: 'GUPSHUP_TEMPLATE_LOGIN_OTP',
   [MAINTENANCE_BILL_TEMPLATE]: 'GUPSHUP_TEMPLATE_MAINTENANCE_BILL',
   [PAYMENT_RECEIPT_TEMPLATE]: 'GUPSHUP_TEMPLATE_PAYMENT_RECEIPT',
+  [REDEV_COMPARISON_TEMPLATE]: 'GUPSHUP_TEMPLATE_REDEV_COMPARISON',
 }
 
 /** Resolve the Gupshup template ID for a template from its env var. */

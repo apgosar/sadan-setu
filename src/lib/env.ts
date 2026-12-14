@@ -23,6 +23,7 @@ const ENV_VARS: EnvVar[] = [
   { key: 'GUPSHUP_TEMPLATE_LOGIN_OTP', required: false, description: 'Gupshup Authentication template ID of login_otp' },
   { key: 'GUPSHUP_TEMPLATE_MAINTENANCE_BILL', required: false, description: 'Gupshup template ID of maintenance_bill (bill PDF on WhatsApp)' },
   { key: 'GUPSHUP_TEMPLATE_PAYMENT_RECEIPT', required: false, description: 'Gupshup template ID of payment_receipt (receipt PDF on WhatsApp)' },
+  { key: 'GUPSHUP_TEMPLATE_REDEV_COMPARISON', required: false, description: 'Gupshup template ID of redevelopment_comparison (the comparison PDF to the committee)' },
   { key: 'GUPSHUP_WEBHOOK_SECRET', required: false, description: 'Secret in the callback address given to Gupshup (16+ characters)' },
   { key: 'GEMINI_API_KEY', required: false, description: 'Google Gemini API key, for reading payment screenshots and cheques' },
   { key: 'GEMINI_MODEL', required: false, description: 'Gemini model that reads payment photos (default gemini-2.5-flash)' },

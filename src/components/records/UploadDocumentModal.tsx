@@ -18,22 +18,26 @@ export interface AttachTarget {
 }
 
 interface Props {
-  unitId: string
+  /** The unit the document is for; or give `uploadUrl` for a document that is not a unit's (a redevelopment proposal's) */
+  unitId?: string
+  uploadUrl?: string
+  /** The kinds of paper offered when there is no `target` (default: a unit's papers) */
+  kinds?: readonly DocumentKind[]
   /** Attach to this record. Without it the dialog asks what the document belongs to (`targets`), or files it under the unit. */
   target?: AttachTarget
   targets?: AttachTarget[]
   onClose: () => void
 }
 
-const ALL_KINDS = DOCUMENT_KINDS.map((k) => k.value)
+const UNIT_KINDS = DOCUMENT_KINDS.map((k) => k.value).filter((k) => !k.startsWith('REDEV_'))
 
 /**
  * Upload one document or several. On a phone "Take photo" opens the camera; the dialog stays open after each upload,
  * so the pages of a long agreement can be photographed one after another. Several files can be chosen at once.
  */
-export default function UploadDocumentModal({ unitId, target, targets = [], onClose }: Props) {
+export default function UploadDocumentModal({ unitId, uploadUrl, kinds: kindsProp, target, targets = [], onClose }: Props) {
   const router = useRouter()
-  const kinds = target?.kinds ?? ALL_KINDS
+  const kinds = target?.kinds ?? kindsProp ?? UNIT_KINDS
   const [kind, setKind] = useState<string>(kinds[0])
   const [belongsTo, setBelongsTo] = useState('')
   const [title, setTitle] = useState('')
@@ -61,7 +65,7 @@ export default function UploadDocumentModal({ unitId, target, targets = [], onCl
         // The pages of one document keep its name, numbered from the second one on
         form.set('title', done > 0 || files.length > 1 ? `${base} (${done + 1})` : base)
         if (chosen) { form.set('entityType', chosen.entityType); form.set('entityId', chosen.entityId) }
-        await fetchJson(`/api/units/${unitId}/documents`, { method: 'POST', body: form })
+        await fetchJson(uploadUrl ?? `/api/units/${unitId}/documents`, { method: 'POST', body: form })
         done += 1
         setUploaded((old) => [...old, file.name || `Photo ${done}`])
       }

@@ -120,6 +120,8 @@ model Society {
   billNote            String?
   /// The date the dues brought forward (units' opening balances) were owed from; interest runs from here
   openingBalanceDate  DateTime?
+  /// Redevelopment comparison: what a sq ft of new area is worth here (to value the extra area offered)
+  redevMarketRatePaise Int?
   isActive           Boolean   @default(true)
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
@@ -142,6 +144,7 @@ model Society {
   bills           Bill[]
   billLines       BillLine[]
   payments        Payment[]
+  redevProposals  RedevProposal[]
   auditLogs       AuditLog[]
 
   @@map("societies")
@@ -672,4 +675,66 @@ model RateLimitBucket {
 
   @@index([resetAt])
   @@map("rate_limits")
+}
+
+// ─────────────────────────────────────────────
+// REDEVELOPMENT
+// ─────────────────────────────────────────────
+
+/// A developer's offer to redevelop the society. Terms are per unit; lib/redev/compare.ts works out what each unit gets.
+model RedevProposal {
+  id                String    @id @default(cuid())
+  societyId         String
+  developerName     String
+  contactName       String?
+  contactMobile     String?
+  receivedOn        DateTime
+  validUntil        DateTime?
+  /// RECEIVED | SHORTLISTED | SELECTED | REJECTED
+  status            String    @default("RECEIVED")
+  /// The existing area the offer is worked out on: CARPET | BUILTUP | AGREEMENT
+  areaBasis         String    @default("CARPET")
+  /// Extra area: PERCENT of the existing area | FIXED sq ft per unit | BY_CONFIGURATION (the new area for each configuration)
+  extraAreaMode     String    @default("PERCENT")
+  extraAreaPercent  Float?
+  extraAreaSqft     Float?
+  /// BY_CONFIGURATION: new area in sq ft for each configuration, "*" for any other ({"1BHK": 550, "2BHK": 800})
+  newAreaByConfiguration Json?
+  /// Rent a month per sq ft of existing area while the building is rebuilt
+  rentPerSqftPaise  Int       @default(0)
+  rentMonths        Int       @default(0)
+  /// Yearly increase in the rent
+  rentEscalationPercent Float @default(0)
+  /// Corpus per sq ft of the existing or the new area
+  corpusPerSqftPaise Int      @default(0)
+  /// EXISTING | NEW
+  corpusOn          String    @default("EXISTING")
+  /// Shifting charges per unit, each way (paid twice: out and back)
+  shiftingPaise     Int       @default(0)
+  /// Brokerage for the temporary home, in months of rent
+  brokerageMonths   Float     @default(0)
+  /// Hardship allowance or any other one-time payment per unit
+  hardshipPaise     Int       @default(0)
+  /// Shops and offices, where their terms differ from flats (blank = the same as flats)
+  commercialExtraAreaPercent   Float?
+  commercialRentPerSqftPaise   Int?
+  commercialCorpusPerSqftPaise Int?
+  /// Car parking slots offered per flat
+  parkingPerUnit    Float?
+  /// Months from vacating to getting the new homes
+  constructionMonths Int?
+  /// Paid a month per unit if the new homes are late
+  delayPenaltyPaise Int?
+  /// Bank guarantee offered (can run to crores, so BigInt)
+  bankGuaranteePaise BigInt?
+  amenities         String?
+  notes             String?
+  createdById       String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  society Society @relation(fields: [societyId], references: [id], onDelete: Cascade)
+
+  @@index([societyId])
+  @@map("redev_proposals")
 }

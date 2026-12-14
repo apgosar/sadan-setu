@@ -27,7 +27,7 @@ describe('who may open what', () => {
 
 describe('what each office bearer may change', () => {
   it('lets the auditor only read', () => {
-    for (const p of ['records', 'transfers', 'billing', 'manage', 'platform'] as const) expect(can('AUDITOR', p)).toBe(false)
+    for (const p of ['records', 'transfers', 'billing', 'redevelopment', 'manage', 'platform'] as const) expect(can('AUDITOR', p)).toBe(false)
   })
   it('keeps share certificate transfers to the Chairman and Secretary', () => {
     expect(can('CHAIRMAN', 'transfers')).toBe(true)
@@ -39,6 +39,9 @@ describe('what each office bearer may change', () => {
     expect(can('TREASURER', 'billing')).toBe(true)
     expect(can('COMMITTEE', 'billing')).toBe(false)
     expect(can('OFFICE_STAFF', 'billing')).toBe(false)
+    expect(can('COMMITTEE', 'redevelopment')).toBe(true)
+    expect(can('TREASURER', 'redevelopment')).toBe(false)
+    expect(can('OFFICE_STAFF', 'redevelopment')).toBe(false)
   })
   it('lets the office staff keep unit records', () => {
     expect(can('OFFICE_STAFF', 'records')).toBe(true)

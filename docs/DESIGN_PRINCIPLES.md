@@ -49,6 +49,20 @@ a real database. Nested relation writes are outside the extension, so they are n
   checks and saves. A reference already recorded is refused unless confirmed. A bounced cheque or a reversed payment
   keeps its receipt number, marked, and stops counting.
 
+## Redevelopment
+
+- **A proposal** (`RedevProposal`) holds one developer's terms: extra area (a percentage, a fixed sq ft, or the new area
+  for each configuration) on a chosen area basis, rent a sq ft a month with its months and yearly rise, corpus a sq ft
+  on the existing or new area, shifting both ways, brokerage in months of rent, a hardship allowance, separate terms
+  for shops and offices where they differ, parking, timeline, delay penalty and bank guarantee. Its papers are
+  `Document` rows with `entityType: 'proposal'` and no unit.
+- **The comparison** is worked out, never stored: `lib/redev/compare.ts` turns each offer into what every unit gets
+  (`unitOutcome`) and the society's totals (`comparisonTable`, rows defined once in `COMPARISON_ROWS`). The screen,
+  the PDF and the tests use the same functions. The extra area is valued at the society's market rate a sq ft when one
+  is set; without it the area is compared in sq ft and the money in cash only.
+- Anyone in the society can see proposals and the comparison; Chairman, Secretary and Committee change them and send
+  the comparison PDF to office bearers on WhatsApp.
+
 ## Quick map
 
 | Need | Use | File |
@@ -69,7 +83,7 @@ a real database. Nested relation writes are outside the extension, so they are n
 | Units list filters (and the dashboard cards that open them) | `UNIT_FILTERS`, `unitFilter` | `src/lib/unit-filters.ts` |
 | Building and unit generator | `generateUnits`, `UnitSchema` | `src/lib/structure.ts` |
 | Excel import and template | `checkImport`, `runImport`, `importTemplate` | `src/lib/import.ts` |
-| Documents (upload, read, attach to a record) | `saveDocument`, `readDocument`, `removeDocument` | `src/lib/documents.ts`, `src/lib/storage/` |
+| Documents (upload, read, attach to a record or a proposal) | `saveDocument`, `saveProposalDocument`, `readDocument`, `removeDocument` | `src/lib/documents.ts`, `src/lib/storage/` |
 | Which papers belong on which record | `RECORD_KINDS[kind].documents`, `DOCUMENT_KINDS` | `src/lib/record-kinds.ts`, `src/lib/status.ts` |
 | Upload dialog, file list | `UploadDocumentModal`, `DocumentList` | `src/components/records/` |
 | Office bearers, new society | `addOfficeBearer`, `createSociety` | `src/lib/office-bearers.ts` |
@@ -85,6 +99,13 @@ a real database. Nested relation writes are outside the extension, so they are n
 | Sending bills and receipts on WhatsApp | `sendBill`, `queueRun`, `sendQueued`, `sendReceipt` | `src/lib/billing/send.ts` |
 | Billing screens | `BillingSetup`, `BillRuns`, `RunDetail`, `RecordPayment`, `PaymentsList`, `DuesList`, `UnitLedger` | `src/components/billing/` |
 | Paise on screen | `formatPaise` | `src/lib/format.ts` |
+| A unit's area on a basis (carpet, built-up, agreement) | `AREA_BASES`, `areaOf` | `src/lib/unit-area.ts` |
+| Redevelopment: what each unit gets, the comparison table | `unitOutcome`, `compareOffers`, `comparisonTable`, `unitRows`, `COMPARISON_ROWS` | `src/lib/redev/compare.ts` |
+| Redevelopment proposals: form, save, read back | `ProposalSchema`, `createProposal`, `offerTerms`, `loadOffers`, `compareUnits` | `src/lib/redev/proposals.ts` |
+| Comparison PDF and sending it to the committee | `comparisonPdf`, `committee`, `sendComparison` | `src/lib/redev/share.ts` |
+| Redevelopment screens | `ProposalsList`, `ProposalForm`, `UnitBreakdown`, `CompareView` | `src/components/redev/` |
+| Letterhead and print styles of every PDF | `letterhead`, `page` | `src/lib/pdf/society-page.ts` |
+| A PDF as a WhatsApp document | `pdfLink`, `requireTemplate` | `src/lib/whatsapp-pdf.ts` |
 | Running numbers (bills, receipts) | `nextNumber`, `formatSerial` | `src/lib/numbering.ts` |
 | Audit trail | `audit()` | `src/lib/audit.ts` |
 | Rate limits | `uploadRateLimit`, `readingRateLimit` | `src/lib/rate-limit.ts` |
@@ -93,10 +114,11 @@ a real database. Nested relation writes are outside the extension, so they are n
 | Dates and numbers on screen | `formatDate`, `formatCurrency` | `src/lib/format.ts` |
 | Product name | `APP_NAME` | `src/lib/brand.ts` |
 | UI kit | `Button`, `TextField`, `Modal`, `Card`, `Tabs`, `Table`, `StatusBadge`, `StepBar`, `StatCard` (with `href`, the whole card is a link), `useToast`, `useConfirm` | `src/components/ui/` |
-| Society screen styles | record cards, document rows, warnings, pickers, bill lines, amounts, payment entry | `src/styles/society.css` |
+| Society screen styles | record cards, document rows, warnings, pickers, bill lines, amounts, payment entry, proposals and the comparison table | `src/styles/society.css` |
 
 ## Still to come (designed for)
 
 - **Billing, later**: a collection report and Tally export, reminders for overdue dues, members paying online and
   seeing their own account, delivery status from the Gupshup callback.
-- **Redevelopment**: proposals and a one-click unit-by-unit comparison (`src/lib/redev/compare.ts`).
+- **Redevelopment, later**: developer and PMC logins with document exchange, versioned offers, and the section 79A
+  steps (SGM notices, PMC appointment, tender, consent tracking).

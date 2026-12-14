@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { categoryLabel, UNIT_CATEGORIES } from '@/lib/status'
+import { AREA_BASES, areaOf } from '@/lib/unit-area'
 
 /**
  * Bill heads: the charges on a maintenance bill, set up by each society (nothing about rates is fixed in code).
@@ -19,11 +20,7 @@ export const HEAD_METHODS = [
 export type HeadMethod = (typeof HEAD_METHODS)[number]['value']
 export const headMethodLabel = (m: string) => HEAD_METHODS.find((x) => x.value === m)?.label ?? m
 
-export const AREA_BASES = [
-  { value: 'CARPET', label: 'Carpet area' },
-  { value: 'BUILTUP', label: 'Built-up area' },
-  { value: 'AGREEMENT', label: 'Area as per agreement' },
-] as const
+export { AREA_BASES }
 
 /** A head as stored (rates in paise). */
 export interface Head {
@@ -63,11 +60,6 @@ export interface Line {
 const rupees = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
 const times = (months: number) => (months > 1 ? ` × ${months} months` : '')
 
-function area(unit: BillableUnit, basis: string | null): number | null {
-  if (basis === 'BUILTUP') return unit.builtupAreaSqft
-  if (basis === 'AGREEMENT') return unit.agreementAreaSqft ?? unit.carpetAreaSqft
-  return unit.carpetAreaSqft
-}
 
 export const headApplies = (head: Head, unit: BillableUnit) =>
   head.isActive && (head.categories.length === 0 || head.categories.includes(unit.category)) && (!head.onlyTenanted || unit.occupancy === 'TENANTED')
@@ -89,7 +81,7 @@ export function computeLines(heads: Head[], unit: BillableUnit, months: number, 
     let basis = ''
     switch (head.method) {
       case 'PER_SQFT': {
-        const sqft = area(unit, head.areaBasis)
+        const sqft = areaOf(unit, head.areaBasis)
         if (!sqft) { problems.push(`${head.name}: no area recorded`); continue }
         amount = sqft * (head.ratePaise ?? 0) * months
         basis = `${sqft} sq ft × ${rupees(head.ratePaise ?? 0)}${times(months)}`

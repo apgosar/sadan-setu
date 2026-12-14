@@ -157,6 +157,28 @@ async function demoSociety(spec: { code: string; name: string; address: string; 
   await head(4, { name: 'Water charges', method: 'BY_CATEGORY', rates: { FLAT: 30000, SHOP: 50000, OFFICE: 40000 } })
   await head(5, { name: 'Parking charges', method: 'PER_PARKING_SLOT', ratePaise: 50000 })
   await head(6, { name: 'Non-occupancy charges', method: 'PERCENT_OF_HEADS', percent: 10, baseHeadIds: [service.id], onlyTenanted: true })
+
+  // Three redevelopment offers to compare (sample terms; money in paise)
+  await prisma.society.update({ where: { id: sid }, data: { redevMarketRatePaise: 2200000 } })
+  const offer = (data: Omit<Prisma.RedevProposalUncheckedCreateInput, 'societyId'>) => db.redevProposal.create({ data: { societyId: sid, ...data } })
+  await offer({
+    developerName: 'Skyline Constructions', receivedOn: day('2026-09-12'), validUntil: day('2027-03-31'), status: 'SHORTLISTED',
+    extraAreaMode: 'PERCENT', extraAreaPercent: 35, commercialExtraAreaPercent: 20, rentPerSqftPaise: 6500, rentMonths: 36, rentEscalationPercent: 10,
+    corpusPerSqftPaise: 250000, shiftingPaise: 2500000, brokerageMonths: 1, parkingPerUnit: 1, constructionMonths: 36,
+    delayPenaltyPaise: 2000000, bankGuaranteePaise: BigInt(150000000000), amenities: 'Two lifts per wing, gym, podium garden, solar water heating',
+  })
+  await offer({
+    developerName: 'Harbour Realty', receivedOn: day('2026-10-03'), validUntil: day('2027-01-31'),
+    extraAreaMode: 'PERCENT', extraAreaPercent: 40, rentPerSqftPaise: 5500, rentMonths: 42, rentEscalationPercent: 5,
+    corpusPerSqftPaise: 150000, corpusOn: 'NEW', shiftingPaise: 2000000, brokerageMonths: 1, hardshipPaise: 10000000, parkingPerUnit: 1, constructionMonths: 42,
+    delayPenaltyPaise: 1500000, bankGuaranteePaise: BigInt(100000000000), amenities: 'Clubhouse, swimming pool, EV charging',
+  })
+  await offer({
+    developerName: 'Sai Developers', receivedOn: day('2026-11-20'), status: 'RECEIVED',
+    extraAreaMode: 'BY_CONFIGURATION', newAreaByConfiguration: { '1BHK': 600, '2BHK': 850, '3BHK': 1250 }, commercialExtraAreaPercent: 15,
+    rentPerSqftPaise: 7000, rentMonths: 30, rentEscalationPercent: 10, corpusPerSqftPaise: 200000, shiftingPaise: 3000000, brokerageMonths: 2,
+    parkingPerUnit: 0.5, constructionMonths: 30, amenities: 'Stilt parking, one lift per wing',
+  })
   return society
 }
 
