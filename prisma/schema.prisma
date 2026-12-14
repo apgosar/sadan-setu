@@ -184,7 +184,7 @@ model Unit {
   builtupAreaSqft   Float?
   /// The area written in the member's agreement, when it differs from both of the above
   agreementAreaSqft Float?
-  /// OWNER_OCCUPIED | OWNER_FAMILY | TENANTED | VACANT
+  /// OWNER_OCCUPIED (the owner or the owner's family lives there) | TENANTED | VACANT
   occupancy         String    @default("OWNER_OCCUPIED")
   occupiedSince     DateTime?
   /// Who receives bills and notices when the unit has several owners

@@ -1,9 +1,9 @@
 'use client'
 
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
-import { Card, EmptyRow, Input, Select, Table, Td } from '@/components/ui'
+import { Card, EmptyRow, FilterChips, Input, Table, Td } from '@/components/ui'
 import type { UnitView } from '@/lib/building-view-types'
 import { formatRupees } from '@/lib/format'
 import { colorStatusLabel, occupancyLabel } from '@/lib/status'
@@ -12,28 +12,61 @@ import { tint } from '@/components/building/building-model'
 
 type Row = UnitView & { buildingName: string }
 
-/** Every unit of the society, searchable by number, owner, tenant, mobile, parking slot or vehicle, with the quick lists. */
-export default function UnitsList({ rows, initialFilter, initialQuery }: { rows: Row[]; initialFilter: string; initialQuery: string }) {
-  const router = useRouter()
-  const [filter, setFilter] = useState(unitFilter(initialFilter).value)
-  const [query, setQuery] = useState(initialQuery)
+const fromAddress = (params: URLSearchParams) => ({ filter: unitFilter(params.get('show')).value, query: params.get('q') ?? '' })
+const toAddress = (filter: string, query: string) => {
+  const params = new URLSearchParams()
+  if (filter !== 'ALL') params.set('show', filter)
+  if (query.trim()) params.set('q', query.trim())
+  return params.toString()
+}
 
-  const q = query.trim().toLowerCase()
-  const test = unitFilter(filter).test
+/**
+ * The filter and search are kept in the address, so Back, a shared link, a dashboard card and the menu's All Units all
+ * show what they ask for, and in state, so typing stays instant. The list's own changes rewrite the address without a
+ * reload and are remembered until the router reports them; any other change of the address (a link to this page) replaces
+ * what is shown.
+ */
+function useListParams() {
+  const params = useSearchParams()
+  const address = params.toString()
+  const [state, setState] = useState(() => ({ address, pending: [] as string[], ...fromAddress(params) }))
+  if (address !== state.address) {
+    const ours = state.pending.indexOf(address)
+    setState(ours >= 0 ? { ...state, address, pending: state.pending.slice(ours + 1) } : { address, pending: [], ...fromAddress(params) })
+  }
+  const update = (filter: string, query: string) => {
+    const next = toAddress(filter, query)
+    const last = state.pending.at(-1) ?? state.address
+    setState((s) => ({ ...s, filter, query, pending: next === last ? s.pending : [...s.pending, next] }))
+    if (next !== last) window.history.replaceState(null, '', next ? `/units?${next}` : '/units')
+  }
+  return { filter: state.filter, query: state.query, update }
+}
+
+/** Every unit of the society, searchable by number, owner, tenant, mobile, parking slot or vehicle, with the quick lists as one-click buttons. */
+export default function UnitsList({ rows }: { rows: Row[] }) {
+  const router = useRouter()
+  const { filter, query, update } = useListParams()
+
+  const q = query.trim().toLowerCase().replace(/\s/g, '')
   const shown = rows
-    .filter(test)
+    .filter(unitFilter(filter).test)
     .filter((u) => !q || [u.unitNumber, u.buildingName, ...u.ownerNames, ...u.certificateNames, u.tenantNames ?? '', u.ownerMobile ?? '', ...u.parkingSlots, ...u.vehicles]
-      .some((v) => v.toLowerCase().replace(/\s/g, '').includes(q.replace(/\s/g, ''))))
+      .some((v) => v.toLowerCase().replace(/\s/g, '').includes(q)))
+  // A list with nothing in it is left out, unless it is the one showing
+  const chips = UNIT_FILTERS
+    .map((f) => ({ ...f, count: rows.filter(f.test).length }))
+    .filter((f) => f.value === 'ALL' || f.value === filter || f.count > 0)
+    .map((f) => ({ value: f.value, label: `${f.label} (${f.count})` }))
 
   return (
     <Card flush>
-      <div className="toolbar">
-        <Input type="search" className="search-input" aria-label="Search units" placeholder="Unit, owner, tenant, mobile, parking or vehicle no." value={query} onChange={(e) => setQuery(e.target.value)} />
-        <Select aria-label="Show" value={filter} onChange={(e) => { setFilter(e.target.value); router.replace(`/units?show=${e.target.value}`, { scroll: false }) }}>
-          {UNIT_FILTERS.map((f) => <option key={f.value} value={f.value}>{f.label} ({rows.filter(f.test).length})</option>)}
-        </Select>
+      <div className="toolbar toolbar-stack">
+        <Input type="search" className="search-input" aria-label="Search units" placeholder="Unit, owner, tenant, mobile, parking or vehicle no." value={query}
+          onChange={(e) => update(filter, e.target.value)} />
+        <FilterChips label="Show" scroll value={filter} options={chips} onChange={(v) => update(v, query)} />
       </div>
-      <Table stack>
+      <Table stack="tablet">
         <thead>
           <tr><th>Unit</th><th>Owner (as on certificate)</th><th>Occupancy</th><th>Parking</th><th>Dues</th><th>Records</th></tr>
         </thead>
@@ -41,12 +74,12 @@ export default function UnitsList({ rows, initialFilter, initialQuery }: { rows:
           {shown.length === 0 && <EmptyRow colSpan={6}>No units match</EmptyRow>}
           {shown.map((u) => (
             <tr key={u.id} className="row-link" onClick={() => router.push(`/units/${u.id}`)}>
-              <Td label="Unit" lead><Link href={`/units/${u.id}`} className="font-semibold" onClick={(e) => e.stopPropagation()}>{u.unitNumber}</Link><div className="text-xs text-muted">{u.buildingName}{u.configuration ? ` · ${u.configuration}` : ''}</div></Td>
+              <Td label="Unit" lead><Link href={`/units/${u.id}`} className="font-semibold nowrap" onClick={(e) => e.stopPropagation()}>{u.unitNumber}</Link><div className="text-xs text-muted">{u.buildingName}{u.configuration ? ` · ${u.configuration}` : ''}</div></Td>
               <Td label="Owner">{(u.certificateNames.length ? u.certificateNames : u.ownerNames).join(', ') || <span className="text-muted">—</span>}</Td>
               <Td label="Occupancy">{u.tenantNames ? `Tenant: ${u.tenantNames}` : occupancyLabel(u.occupancyType)}</Td>
               <Td label="Parking">{u.parkingSlots.join(', ') || <span className="text-muted">—</span>}</Td>
               <Td label="Dues">{u.duesPaise > 0 ? formatRupees(u.duesPaise / 100) : <span className="text-muted">Nil</span>}</Td>
-              <Td label="Records"><span className="bv-status-pill" style={tint(u.status.records)} title={u.warnings.map((w) => w.message).join('\n')}>{colorStatusLabel(u.status.records)}</span></Td>
+              <Td label="Records"><span className="bv-status-pill bv-status-pill-sm" style={tint(u.status.records)} title={u.warnings.map((w) => w.message).join('\n')}>{colorStatusLabel(u.status.records)}</span></Td>
             </tr>
           ))}
         </tbody>

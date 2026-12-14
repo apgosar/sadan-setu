@@ -23,6 +23,9 @@
   .grid-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
+  /* A long row of filter buttons scrolls sideways in its own strip instead of filling the screen */
+  .chips-scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .chips-scroll > * { flex-shrink: 0; white-space: nowrap; }
   .form-grid, .form-grid-3, .form-grid-4 { grid-template-columns: minmax(0, 1fr); }
 }
 /* Phone: headline numbers one per row, so a crore figure (₹1,64,35,46,632.36) stays on one line at full size */

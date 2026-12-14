@@ -748,6 +748,9 @@ td .share-buttons > .share-button-minor { flex: none; min-width: 32px; padding-i
 
 /* Toolbar above a list: search / filters on the left, actions on the right */
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
+/* Search on one line, filter buttons under it */
+.toolbar-stack { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+.toolbar-stack .search-input { flex: none; max-width: 480px; }
 .toolbar-grow { flex: 1 1 220px; min-width: 0; }
 
 /* Table that turns into stacked cards on a phone: add class "table-stack" to the table and data-label="Column" to each td. The card layout itself is in responsive.css. */

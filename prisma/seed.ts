@@ -82,7 +82,7 @@ async function demoSociety(spec: { code: string; name: string; address: string; 
           societyId: sid, buildingId: building.id, unitNumber: p.unitNumber, floorNumber: p.floorNumber, category: p.category,
           configuration: p.configuration, carpetAreaSqft: p.carpetAreaSqft ?? (p.category === 'FLAT' ? b.carpetAreaSqft : 220 + Math.round(r() * 200)),
           builtupAreaSqft: Math.round((p.carpetAreaSqft ?? b.carpetAreaSqft) * 1.2),
-          occupancy: tenanted ? 'TENANTED' : vacant ? 'VACANT' : r() < 0.1 ? 'OWNER_FAMILY' : 'OWNER_OCCUPIED',
+          occupancy: tenanted ? 'TENANTED' : vacant ? 'VACANT' : 'OWNER_OCCUPIED',
           openingBalancePaise: r() < 0.18 ? Math.round(1500 + r() * 30000) * 100 : 0,
         },
       })

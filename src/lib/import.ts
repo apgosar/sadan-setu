@@ -31,7 +31,7 @@ export const IMPORT_COLUMNS = [
   { key: 'certificateDate', header: 'Certificate issued on', example: '15/06/1998', width: 14 },
   { key: 'certificateNames', header: 'Names on certificate', example: '', width: 26, note: 'Separate names with ; (blank = the owners)' },
   { key: 'nominee', header: 'Nominee', example: 'Amit Patil', width: 18 },
-  { key: 'occupancy', header: 'Occupied by', example: 'Owner', width: 12, note: 'Owner, Family, Tenant or Vacant' },
+  { key: 'occupancy', header: 'Occupied by', example: 'Owner', width: 12, note: 'Owner, Tenant or Vacant (a flat where the owner\'s family lives is Owner)' },
   { key: 'tenant', header: 'Tenant name', example: '', width: 20 },
   { key: 'tenantMobile', header: 'Tenant mobile', example: '', width: 14 },
   { key: 'rentStart', header: 'Rent agreement from', example: '', width: 14 },
@@ -70,7 +70,7 @@ const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
 const HEADER_KEYS = new Map<string, ColumnKey>(IMPORT_COLUMNS.map((c) => [norm(c.header), c.key]))
 
 const CATEGORY: Record<string, string> = { flat: 'FLAT', shop: 'SHOP', office: 'OFFICE', garage: 'GARAGE', other: 'OTHER', '': 'FLAT' }
-const OCCUPANCY: Record<string, string> = { owner: 'OWNER_OCCUPIED', self: 'OWNER_OCCUPIED', family: 'OWNER_FAMILY', tenant: 'TENANTED', rented: 'TENANTED', vacant: 'VACANT', locked: 'VACANT', '': 'OWNER_OCCUPIED' }
+const OCCUPANCY: Record<string, string> = { owner: 'OWNER_OCCUPIED', self: 'OWNER_OCCUPIED', family: 'OWNER_OCCUPIED', tenant: 'TENANTED', rented: 'TENANTED', vacant: 'VACANT', locked: 'VACANT', '': 'OWNER_OCCUPIED' }
 
 function cellText(v: ExcelJS.CellValue): string {
   if (v === null || v === undefined) return ''
@@ -130,7 +130,7 @@ export function parseRow(rowNumber: number, raw: RawRow): { row?: ImportRow; pro
   const category = CATEGORY[norm(raw.category ?? '')]
   if (!category) bad(`Type "${raw.category}" is not one of Flat, Shop, Office, Garage, Other`)
   const occupancy = OCCUPANCY[norm(raw.occupancy ?? '')]
-  if (!occupancy) bad(`Occupied by "${raw.occupancy}" is not one of Owner, Family, Tenant, Vacant`)
+  if (!occupancy) bad(`Occupied by "${raw.occupancy}" is not one of Owner, Tenant, Vacant`)
   const carpetArea = num(raw.carpetArea)
   const builtupArea = num(raw.builtupArea)
   if (Number.isNaN(carpetArea) || Number.isNaN(builtupArea)) bad('Areas must be numbers')

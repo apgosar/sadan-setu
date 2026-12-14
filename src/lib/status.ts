@@ -25,7 +25,6 @@ export const categoryLabel = (c: string) => UNIT_CATEGORIES.find((x) => x.value 
 
 export const OCCUPANCY: Record<string, StatusStyle> = {
   OWNER_OCCUPIED: { label: 'Owner occupied', badge: 'badge-success' },
-  OWNER_FAMILY: { label: "Owner's family", badge: 'badge-success' },
   TENANTED: { label: 'Tenanted', badge: 'badge-info' },
   VACANT: { label: 'Vacant / locked', badge: 'badge-muted' },
 }
@@ -175,7 +174,6 @@ export type ColorMode = (typeof COLOR_MODES)[number]['value']
 
 type Tone = { fill: string; stroke: string; top: string }
 const GREEN: Tone = { fill: '#052e16', stroke: '#16a34a', top: '#22c55e' }
-const TEAL: Tone = { fill: '#134e4a', stroke: '#0d9488', top: '#14b8a6' }
 const BLUE: Tone = { fill: '#1f2a44', stroke: '#3f5b94', top: '#5f7fb8' }
 const AMBER: Tone = { fill: '#3a2c14', stroke: '#9a6f1d', top: '#d59a35' }
 const RED: Tone = { fill: '#3b0d0d', stroke: '#b91c1c', top: '#ef4444' }
@@ -188,7 +186,6 @@ export interface UnitColorStatus extends StatusStyle, Tone {
 /** Every colour status, in legend order within its mode. */
 export const UNIT_COLOR_STATUS: Record<string, UnitColorStatus> = {
   OWNER_OCCUPIED: { mode: 'occupancy', label: 'Owner occupied', badge: 'badge-success', ...GREEN },
-  OWNER_FAMILY: { mode: 'occupancy', label: "Owner's family", badge: 'badge-success', ...TEAL },
   TENANTED: { mode: 'occupancy', label: 'Tenanted', badge: 'badge-info', ...BLUE },
   TENANT_AGREEMENT_EXPIRED: { mode: 'occupancy', label: 'Tenanted, agreement expired', badge: 'badge-danger', ...RED },
   VACANT: { mode: 'occupancy', label: 'Vacant / locked', badge: 'badge-muted', ...GREY },

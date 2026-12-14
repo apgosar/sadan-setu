@@ -107,6 +107,8 @@ export default function BuildingCanvas({ wing, mode, title, filterStatus, filter
       tooltip={(id) => {
         const u = unitOf(id)?.unit
         if (!u) return null
+        // The colour's own status, unless it only repeats who lives here (colouring by occupancy)
+        const colour = getStatusColor(u.status).label
         return {
           style: tint(u.status),
           body: (
@@ -115,7 +117,7 @@ export default function BuildingCanvas({ wing, mode, title, filterStatus, filter
               <div className="bv-tooltip-line">{[u.configuration || categoryLabel(u.category), u.carpetAreaSqft ? `${u.carpetAreaSqft} sqft` : null].filter(Boolean).join(' · ')}</div>
               {u.ownerNames.length > 0 && <div className="bv-tooltip-muted"><User /> {u.ownerNames.join(', ')}</div>}
               <div className="bv-tooltip-muted">{u.tenantNames ? `Tenant: ${u.tenantNames}` : occupancyLabel(u.occupancyType)}</div>
-              <div className="bv-tooltip-muted">{getStatusColor(u.status).label}</div>
+              {colour !== occupancyLabel(u.occupancyType) && <div className="bv-tooltip-muted">{colour}</div>}
               {u.warnings.length > 0 && <div className="bv-tooltip-inquiry">{u.warnings.length} thing{u.warnings.length === 1 ? '' : 's'} to check</div>}
               <div className="bv-tooltip-hint">Click to view details</div>
             </>

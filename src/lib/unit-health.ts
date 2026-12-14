@@ -78,7 +78,7 @@ export function unitWarnings(u: UnitFacts, today = new Date()): Warning[] {
 export function unitHealth(u: UnitFacts, today = new Date()): UnitHealth {
   const warnings = unitWarnings(u, today)
 
-  let occupancy = u.occupancy in { OWNER_OCCUPIED: 1, OWNER_FAMILY: 1, TENANTED: 1, VACANT: 1 } ? u.occupancy : 'OWNER_OCCUPIED'
+  let occupancy = u.occupancy in { OWNER_OCCUPIED: 1, TENANTED: 1, VACANT: 1 } ? u.occupancy : 'OWNER_OCCUPIED'
   if (occupancy === 'TENANTED' && warnings.some((w) => w.code === 'RENT_EXPIRED' || w.code === 'NO_RENT_AGREEMENT')) occupancy = 'TENANT_AGREEMENT_EXPIRED'
 
   // Without the account loaded, dues are what was brought forward from the old books
