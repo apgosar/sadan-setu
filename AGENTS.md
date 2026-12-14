@@ -9,9 +9,9 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - All commands will run in PowerShell, so write commands in PowerShell-friendly syntax.
 
 <!-- BEGIN:society-project-rules -->
-# Neev Sahakar project rules (read before changing code)
+# Sadan Setu project rules (read before changing code)
 
-Neev Sahakar is a multi-society app for the office bearers of co-operative housing societies (Maharashtra rules by
+Sadan Setu is a multi-society app for co-operative housing societies: office bearers now, all members later (Maharashtra rules by
 default). It is built from the parts of Neev CMS (`C:\AnkurGosar\friends-conman-system`) and keeps its rule: **one
 implementation of every kind of thing**, held in place by a test/lint gate. The map of shared files, with the reasons,
 is [`docs/DESIGN_PRINCIPLES.md`](docs/DESIGN_PRINCIPLES.md). Search `src/lib` and `src/components/ui` for an existing

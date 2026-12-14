@@ -28,7 +28,7 @@ for (let i = 0; i < args.length; i++) {
   else rest.push(args[i])
 }
 // The test values of Settings > Test WhatsApp (src/app/api/settings/test-whatsapp/route.ts)
-if (params.length === 0) params.push('Ankur Gosar', 'Sea View Heights', 'A-101', '2 BHK', 'Plinth Completion', 'Demand Letter', '1,00,000', 'Due Date: 31/07/2026', process.env.COMPANY_NAME || 'Neev CMS', '+91 9876543210')
+if (params.length === 0) params.push('Ankur Gosar', 'Sea View Heights', 'A-101', '2 BHK', 'Plinth Completion', 'Demand Letter', '1,00,000', 'Due Date: 31/07/2026', process.env.COMPANY_NAME || 'Sadan Setu', '+91 9876543210')
 const [phone, templateId] = rest
 if (!phone || !templateId) {
   console.error('Usage: node scripts/test-gupshup.mjs <phone with country code> <template id> [--param value ...] [--doc <pdf link> | --no-doc] [--filename name.pdf]')

@@ -1,3 +1,3 @@
-/** The product's name, in one place until the final name is chosen. Client-safe. */
-export const APP_NAME = 'Neev Sahakar'
+/** The product's name, in one place (Sadan: a home, and a house of assembly; Setu: a bridge). Client-safe. */
+export const APP_NAME = 'Sadan Setu'
 export const APP_TAGLINE = 'Society management'

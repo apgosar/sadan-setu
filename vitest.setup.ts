@@ -11,7 +11,7 @@ loadEnvConfig(process.cwd())
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgresql://no-test-database@127.0.0.1:1/none'
 // Files uploaded by tests go to a temporary folder, never to the development files or a bucket
 process.env.STORAGE_PROVIDER = 'local'
-process.env.LOCAL_STORAGE_DIR = path.join(os.tmpdir(), 'sahakar-test-storage')
+process.env.LOCAL_STORAGE_DIR = path.join(os.tmpdir(), 'sadan-test-storage')
 
 // jest-dom matchers and RTL cleanup are only relevant (and only loadable) in a DOM test.
 if (typeof document !== 'undefined') {

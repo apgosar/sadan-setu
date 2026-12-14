@@ -8,7 +8,7 @@ export { PASSWORD_MIN_LENGTH, PASSWORD_MAX_LENGTH, PASSWORD_RULES } from '@/lib/
 // The passwords people actually pick; checked case-insensitively and with trailing digits/symbols stripped.
 const COMMON = new Set([
   'password', 'passw0rd', 'qwerty', 'qwertyuiop', 'letmein', 'welcome', 'admin', 'administrator', 'iloveyou', 'abc',
-  'changeme', 'change_me', 'neev', 'neevcms', 'neev123', 'monkey', 'dragon', 'football', 'baseball', 'login', 'master', 'india',
+  'changeme', 'change_me', 'neev', 'neevcms', 'neev123', 'sadan', 'sadansetu', 'monkey', 'dragon', 'football', 'baseball', 'login', 'master', 'india',
   'friends', 'friends123', 'mumbai', 'sunshine', 'princess', 'trustno', 'abcdefghij', 'zxcvbnm',
 ])
 
