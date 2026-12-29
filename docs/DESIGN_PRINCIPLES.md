@@ -129,6 +129,11 @@ in `REPORTS`. The page, the Excel file and the PDF come from the table, so a new
   is set; without it the area is compared in sq ft and the money in cash only.
 - Anyone in the society can see proposals and the comparison; Chairman, Secretary and Committee change them and send
   the comparison PDF to office bearers on WhatsApp.
+- **The legal steps** are a fixed list in `lib/redev/steps.ts` (from the Government's order of 30 September 2026, section
+  79A); the database keeps only where the society is on each. When the law changes, change the wording there and add
+  steps, but never rename a key. The screen always says that it is a guide to confirm with a lawyer.
+- **Consent is counted against all members**, one for each unit in use, not only those present: `consentCount()` is the
+  one place that counts. A consent keeps the names of who gave it, and stops counting when the owners change.
 
 ## Quick map
 
@@ -195,6 +200,7 @@ in `REPORTS`. The page, the Excel file and the PDF come from the table, so a new
 | English and Marathi | `tr`, `trAny`, `currentLang`, `LanguageSwitch` | `src/lib/i18n.ts`, `src/lib/i18n-server.ts` |
 | Notices, complaints | `publishNotice`, `createComplaint`, `officeReply`, `memberReply` | `src/lib/member/notices.ts`, `complaints.ts` |
 | First page of a role; the seat after signing in | `homePath`; `defaultSeat` | `src/lib/authz.ts`; `src/lib/seat.ts` |
+| Redevelopment steps and consents | `REDEV_STEPS`, `consentCount`; `recordConsents`, `consentRegister`, `saveStep` | `src/lib/redev/steps.ts`, `src/lib/redev/consent.ts` |
 | Sending back a PDF or Excel file | `fileResponse` | `src/lib/pdf/file-response.ts` |
 | Billing screens | `BankEntries`, `UpiQr`, `BillingSetup`, `InterestRates`, `BillRuns`, `RunDetail`, `RecordPayment`, `PaymentsList`, `DuesList`, `UnitLedger` | `src/components/billing/` |
 | Paise on screen | `formatPaise` | `src/lib/format.ts` |
@@ -221,5 +227,5 @@ in `REPORTS`. The page, the Excel file and the PDF come from the table, so a new
 ## Still to come (designed for)
 
 - **Billing, later**: members paying online, delivery status from the Gupshup callback.
-- **Redevelopment, later**: developer and PMC logins with document exchange, versioned offers, and the section 79A
-  steps (SGM notices, PMC appointment, tender, consent tracking).
+- **Members, later**: sign-in for tenants, and members sending in their own payment proof.
+- **Redevelopment, later**: developer and PMC logins with document exchange, and versioned offers.

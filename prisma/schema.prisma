@@ -133,6 +133,8 @@ model Society {
   /// Nothing dated on or before this day can be added or changed (the year is audited)
   booksLockedTo        DateTime?
   /// Members (owners on record) can sign in and see their own account, notices and complaints; off until the society turns it on
+  /// Written consents needed for redevelopment, as a percent of all members
+  redevConsentPercent  Int       @default(51)
   memberLoginOn        Boolean   @default(false)
   isActive             Boolean   @default(true)
   createdAt            DateTime  @default(now())
@@ -168,6 +170,8 @@ model Society {
   vouchers         Voucher[]
   voucherLines     VoucherLine[]
   auditPoints      AuditPoint[]
+  redevSteps       RedevStep[]
+  redevConsents    RedevConsent[]
   notices          Notice[]
   noticeDeliveries NoticeDelivery[]
   complaints       Complaint[]
@@ -241,6 +245,7 @@ model Unit {
   letters          Letter[]
   complaints       Complaint[]
   noticeDeliveries NoticeDelivery[]
+  redevConsent     RedevConsent?
 
   @@unique([buildingId, unitNumber])
   @@index([societyId])
@@ -1051,6 +1056,49 @@ model RedevProposal {
 
   @@index([societyId])
   @@map("redev_proposals")
+}
+
+/// Where the society is on one legal step of redevelopment (the steps themselves: lib/redev/steps.ts)
+model RedevStep {
+  id        String    @id @default(cuid())
+  societyId String
+  key       String
+  /// TODO | DONE | NOT_NEEDED
+  status    String    @default("TODO")
+  dueDate   DateTime?
+  doneOn    DateTime?
+  note      String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  society Society @relation(fields: [societyId], references: [id], onDelete: Cascade)
+
+  @@unique([societyId, key])
+  @@map("redev_steps")
+}
+
+/// How the member of a unit voted on redevelopment, and their written consent
+model RedevConsent {
+  id        String    @id @default(cuid())
+  societyId String
+  unitId    String    @unique
+  /// FOR | AGAINST | ABSENT; empty = not recorded
+  vote      String?
+  votedOn   DateTime?
+  /// PENDING | GIVEN | REFUSED
+  consent   String    @default("PENDING")
+  consentOn DateTime?
+  /// Who gave it, as on record that day: a new owner must be asked again
+  givenBy   String?
+  note      String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  society Society @relation(fields: [societyId], references: [id], onDelete: Cascade)
+  unit    Unit    @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@index([societyId])
+  @@map("redev_consents")
 }
 
 // ─────────────────────────────────────────────

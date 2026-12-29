@@ -289,6 +289,20 @@ async function demoSociety(spec: { code: string; name: string; address: string; 
   return society
 }
 
+/** Redevelopment under way: the first steps done, most members in favour, some consents in. */
+async function demoConsents(societyId: string) {
+  const day = (n: number) => new Date(new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10))
+  const steps: [string, number][] = [['papers', -60], ['first-notice', -45], ['first-meeting', -25], ['minutes', -18]]
+  for (const [key, n] of steps) await prisma.redevStep.create({ data: { societyId, key, status: 'DONE', doneOn: day(n) } })
+  await prisma.redevStep.create({ data: { societyId, key: 'consents', dueDate: day(20), note: 'Forms with the watchman for members to sign' } })
+  const units = await prisma.unit.findMany({ where: { societyId, isActive: true }, orderBy: { unitNumber: 'asc' }, select: { id: true, owners: { where: { toDate: null }, orderBy: [{ holderOrder: 'asc' }, { createdAt: 'asc' }], select: { name: true } } } })
+  await prisma.redevConsent.createMany({ data: units.map((u, i) => {
+    const vote = i % 11 === 5 ? 'AGAINST' : i % 9 === 4 ? 'ABSENT' : 'FOR'
+    const consent = vote === 'FOR' && i % 2 === 0 ? 'GIVEN' : vote === 'AGAINST' && i % 2 ? 'REFUSED' : 'PENDING'
+    return { societyId, unitId: u.id, vote, votedOn: vote === 'ABSENT' ? null : day(-25), consent, consentOn: consent === 'PENDING' ? null : day(-10), givenBy: consent === 'PENDING' ? null : u.owners.map((o) => o.name).join(', ') || null }
+  }) })
+}
+
 /** Members can sign in: one owner with a sign-in, notices, and complaints at every stage. */
 async function demoMembers(societyId: string, memberId: string, office: { id: string; name: string }) {
   await prisma.society.update({ where: { id: societyId }, data: { memberLoginOn: true } })
@@ -338,6 +352,7 @@ async function main() {
   await demoAccounts(shanti.id, treasurer.id, auditor.id)
   await demoOffice(shanti.id, secretary.id)
   await demoMembers(shanti.id, member.id, secretary)
+  await demoConsents(shanti.id)
   await prisma.user.update({ where: { id: secretary.id }, data: { lastSocietyId: shanti.id } })
 
   const units = await prisma.unit.count()

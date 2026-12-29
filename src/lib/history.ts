@@ -20,7 +20,7 @@ export const HISTORY_GROUPS = [
   { value: 'MEMBERS', label: 'Notices and complaints', types: ['notice', 'complaint', 'memberLogin'] },
   { value: 'OFFICE', label: 'Meetings, letters and deadlines', types: ['meeting', 'meetingItem', 'letter', 'deadline'] },
   { value: 'SOCIETY', label: 'Society and office bearers', types: ['society', 'officeBearer'] },
-  { value: 'REDEVELOPMENT', label: 'Redevelopment', types: ['redevProposal', 'redevComparison'] },
+  { value: 'REDEVELOPMENT', label: 'Redevelopment', types: ['redevProposal', 'redevComparison', 'redevStep', 'redevConsent'] },
 ] as const satisfies readonly { value: string; label: string; types: readonly string[] }[]
 export type HistoryGroup = (typeof HISTORY_GROUPS)[number]['value']
 export const historyGroup = (v: string | null | undefined) => HISTORY_GROUPS.find((g) => g.value === v) ?? HISTORY_GROUPS[0]
@@ -32,7 +32,7 @@ const THINGS: Record<string, string> = {
   books: 'Books', account: 'Account', voucher: 'Voucher', auditPoint: 'Audit point',
   notice: 'Notice', complaint: 'Complaint', memberLogin: 'Members\' sign-in',
   meeting: 'Meeting', meetingItem: 'Agenda item', letter: 'Letter', deadline: 'Deadline',
-  redevProposal: 'Redevelopment proposal', redevComparison: 'Redevelopment comparison',
+  redevProposal: 'Redevelopment proposal', redevComparison: 'Redevelopment comparison', redevStep: 'Redevelopment step', redevConsent: 'Redevelopment consent',
 }
 const ACTIONS: Record<string, string> = { created: 'added', updated: 'changed', recalculated: 'worked out again' }
 

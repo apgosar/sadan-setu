@@ -1,4 +1,5 @@
 import TopNav from '@/components/layout/TopNav'
+import RedevTabs from '@/components/redev/RedevTabs'
 import ProposalsList from '@/components/redev/ProposalsList'
 import { pageContext } from '@/lib/context'
 import { can } from '@/lib/authz'
@@ -16,6 +17,7 @@ export default async function RedevelopmentPage() {
     <>
       <TopNav title="Redevelopment" subtitle={society.name} />
       <div className="admin-content">
+        <RedevTabs active="proposals" />
         <ProposalsList proposals={proposals} canEdit={can(role, 'redevelopment')} marketRatePaise={society.redevMarketRatePaise} />
       </div>
     </>

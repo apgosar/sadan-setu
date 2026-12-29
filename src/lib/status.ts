@@ -102,6 +102,8 @@ export const DOCUMENT_KINDS = [
   { value: 'PARKING_LETTER', label: 'Parking allotment letter' },
   { value: 'REDEV_OFFER', label: 'Developer\'s offer' },
   { value: 'REDEV_DRAWINGS', label: 'Plans and drawings' },
+  { value: 'REDEV_CONSENT', label: 'Written consent' },
+  { value: 'REDEV_PAPER', label: 'Redevelopment paper' },
   { value: 'MEETING_NOTICE', label: 'Meeting notice' },
   { value: 'MEETING_MINUTES', label: 'Signed minutes' },
   { value: 'ATTENDANCE', label: 'Attendance sheet' },
@@ -253,6 +255,24 @@ export const PROPOSAL_STATUS: Record<string, StatusStyle> = {
   SHORTLISTED: { label: 'Shortlisted', badge: 'badge-warning' },
   SELECTED: { label: 'Selected', badge: 'badge-success' },
   REJECTED: { label: 'Rejected', badge: 'badge-muted' },
+}
+
+/** A legal step of redevelopment (lib/redev/steps.ts) */
+export const REDEV_STEP_STATUS: Record<string, StatusStyle> = {
+  TODO: { label: 'To do', badge: 'badge-info' },
+  OVERDUE: { label: 'Overdue', badge: 'badge-danger' },
+  DONE: { label: 'Done', badge: 'badge-success' },
+  NOT_NEEDED: { label: 'Not needed', badge: 'badge-muted' },
+}
+export const REDEV_VOTES: Record<string, StatusStyle> = {
+  FOR: { label: 'In favour', badge: 'badge-success' },
+  AGAINST: { label: 'Against', badge: 'badge-danger' },
+  ABSENT: { label: 'Did not vote', badge: 'badge-muted' },
+}
+export const REDEV_CONSENT: Record<string, StatusStyle> = {
+  PENDING: { label: 'Awaited', badge: 'badge-warning' },
+  GIVEN: { label: 'Given', badge: 'badge-success' },
+  REFUSED: { label: 'Refused', badge: 'badge-danger' },
 }
 
 // ── Building view: what a unit's colour shows ────────────────────────────────

@@ -4,6 +4,7 @@ import type { Permission } from '@/lib/authz'
 import type { SocietyDb } from '@/lib/db'
 import { fail } from '@/lib/errors'
 import { isRecordKind, RECORD_KINDS } from '@/lib/record-kinds'
+import { REDEV_STEPS } from '@/lib/redev/steps'
 import { findRecord } from '@/lib/records'
 import { DOCUMENT_KINDS } from '@/lib/status'
 import { deleteFile, downloadFile, uploadFile } from '@/lib/storage'
@@ -93,6 +94,8 @@ export const ATTACHABLE = {
   proposal: { permission: 'redevelopment', folder: 'redevelopment', name: 'Proposal', exists: (db: SocietyDb, id: string) => db.redevProposal.count({ where: { id } }) },
   meeting: { permission: 'office', folder: 'meetings', name: 'Meeting', exists: (db: SocietyDb, id: string) => db.meeting.count({ where: { id } }) },
   letter: { permission: 'office', folder: 'letters', name: 'Letter', exists: (db: SocietyDb, id: string) => db.letter.count({ where: { id } }) },
+  redevStep: { permission: 'redevelopment', folder: 'redevelopment', name: 'Step', exists: async (_db: SocietyDb, id: string) => (REDEV_STEPS.some((s) => s.key === id) ? 1 : 0) },
+  redevConsent: { permission: 'redevelopment', folder: 'redevelopment', name: 'Unit', exists: (db: SocietyDb, id: string) => db.unit.count({ where: { id } }) },
   notice: { permission: 'office', folder: 'notices', name: 'Notice', exists: (db: SocietyDb, id: string) => db.notice.count({ where: { id } }) },
   complaint: { permission: 'office', folder: 'complaints', name: 'Complaint', exists: (db: SocietyDb, id: string) => db.complaint.count({ where: { id } }) },
   voucher: { permission: 'accounts', folder: 'vouchers', name: 'Voucher', exists: (db: SocietyDb, id: string) => db.voucher.count({ where: { id } }) },
