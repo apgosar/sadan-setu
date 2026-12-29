@@ -132,6 +132,8 @@ model Society {
   booksStartDate       DateTime?
   /// Nothing dated on or before this day can be added or changed (the year is audited)
   booksLockedTo        DateTime?
+  /// Members (owners on record) can sign in and see their own account, notices and complaints; off until the society turns it on
+  memberLoginOn        Boolean   @default(false)
   isActive             Boolean   @default(true)
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
@@ -166,6 +168,10 @@ model Society {
   vouchers         Voucher[]
   voucherLines     VoucherLine[]
   auditPoints      AuditPoint[]
+  notices          Notice[]
+  noticeDeliveries NoticeDelivery[]
+  complaints       Complaint[]
+  complaintUpdates ComplaintUpdate[]
   auditLogs        AuditLog[]
 
   @@map("societies")
@@ -219,20 +225,22 @@ model Unit {
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
 
-  society         Society            @relation(fields: [societyId], references: [id], onDelete: Cascade)
-  building        Building           @relation(fields: [buildingId], references: [id], onDelete: Cascade)
-  owners          Ownership[]
-  certificates    ShareCertificate[]
-  nominations     Nomination[]
-  chainAgreements ChainAgreement[]
-  rentAgreements  RentAgreement[]
-  allotments      ParkingAllotment[]
-  vehicles        Vehicle[]
-  documents       Document[]
-  bills           Bill[]
-  payments        Payment[]
-  reminders       PaymentReminder[]
-  letters         Letter[]
+  society          Society            @relation(fields: [societyId], references: [id], onDelete: Cascade)
+  building         Building           @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  owners           Ownership[]
+  certificates     ShareCertificate[]
+  nominations      Nomination[]
+  chainAgreements  ChainAgreement[]
+  rentAgreements   RentAgreement[]
+  allotments       ParkingAllotment[]
+  vehicles         Vehicle[]
+  documents        Document[]
+  bills            Bill[]
+  payments         Payment[]
+  reminders        PaymentReminder[]
+  letters          Letter[]
+  complaints       Complaint[]
+  noticeDeliveries NoticeDelivery[]
 
   @@unique([buildingId, unitNumber])
   @@index([societyId])
@@ -265,6 +273,7 @@ model Ownership {
 
   @@index([societyId])
   @@index([unitId])
+  @@index([mobile])
   @@map("ownerships")
 }
 
@@ -842,6 +851,103 @@ model AuditPoint {
 
   @@index([societyId, year])
   @@map("audit_points")
+}
+
+// ─────────────────────────────────────────────
+// MEMBERS: NOTICES AND COMPLAINTS
+// ─────────────────────────────────────────────
+
+/// A notice to all members, on their page and (when chosen) on WhatsApp
+model Notice {
+  id          String    @id @default(cuid())
+  societyId   String
+  title       String
+  body        String
+  /// DRAFT | PUBLISHED | WITHDRAWN
+  status      String    @default("DRAFT")
+  publishedAt DateTime?
+  /// Last day it is shown to members; empty = until it is withdrawn
+  showUntil   DateTime?
+  createdById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  society    Society          @relation(fields: [societyId], references: [id], onDelete: Cascade)
+  deliveries NoticeDelivery[]
+
+  @@index([societyId, status])
+  @@map("notices")
+}
+
+/// A notice sent (or tried) on WhatsApp to one unit
+model NoticeDelivery {
+  id        String    @id @default(cuid())
+  societyId String
+  noticeId  String
+  unitId    String
+  mobile    String?
+  /// QUEUED | SENT | SIMULATED | FAILED | NO_MOBILE
+  status    String    @default("QUEUED")
+  sentAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  society Society @relation(fields: [societyId], references: [id], onDelete: Cascade)
+  notice  Notice  @relation(fields: [noticeId], references: [id], onDelete: Cascade)
+  unit    Unit    @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@unique([noticeId, unitId])
+  @@index([societyId])
+  @@map("notice_deliveries")
+}
+
+/// A member's complaint or request, with what was done about it
+model Complaint {
+  id         String    @id @default(cuid())
+  societyId  String
+  /// C/26-27/0001
+  number     String
+  unitId     String
+  /// WATER | LIFT | ... (COMPLAINT_KINDS in lib/status.ts)
+  category   String
+  subject    String
+  details    String?
+  /// OPEN | IN_PROGRESS | DONE | CLOSED
+  status     String    @default("OPEN")
+  raisedById String?
+  raisedBy   String
+  closedAt   DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  society Society           @relation(fields: [societyId], references: [id], onDelete: Cascade)
+  unit    Unit              @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  updates ComplaintUpdate[]
+
+  @@unique([societyId, number])
+  @@index([societyId, status])
+  @@index([unitId])
+  @@map("complaints")
+}
+
+model ComplaintUpdate {
+  id          String   @id @default(cuid())
+  societyId   String
+  complaintId String
+  by          String
+  byId        String?
+  /// Written by the society's office, not by the member
+  fromOffice  Boolean
+  text        String?
+  /// The status it changed to, when it did
+  status      String?
+  createdAt   DateTime @default(now())
+
+  society   Society   @relation(fields: [societyId], references: [id], onDelete: Cascade)
+  complaint Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+
+  @@index([complaintId])
+  @@index([societyId])
+  @@map("complaint_updates")
 }
 
 // ─────────────────────────────────────────────

@@ -6,7 +6,9 @@
 import { type Role, normalizeRole } from '@/lib/roles'
 
 export const PERMISSIONS = {
-  /** Anyone signed in to the society, including the read-only auditor. */
+  /** Everyone who can sign in, members too: only what belongs to their own units (lib/member/access.ts checks which). */
+  member: ['PLATFORM', 'CHAIRMAN', 'SECRETARY', 'TREASURER', 'COMMITTEE', 'OFFICE_STAFF', 'AUDITOR', 'MEMBER'],
+  /** Any office bearer, including the read-only auditor; not members. */
   view: ['PLATFORM', 'CHAIRMAN', 'SECRETARY', 'TREASURER', 'COMMITTEE', 'OFFICE_STAFF', 'AUDITOR'],
   /** Add and change unit records: owners, certificates, tenants, parking, vehicles, documents. */
   records: ['PLATFORM', 'CHAIRMAN', 'SECRETARY', 'TREASURER', 'COMMITTEE', 'OFFICE_STAFF'],
@@ -20,7 +22,7 @@ export const PERMISSIONS = {
   accounts: ['PLATFORM', 'CHAIRMAN', 'SECRETARY', 'TREASURER'],
   /** Raise and close audit points: the one thing the auditor writes. */
   audit: ['PLATFORM', 'CHAIRMAN', 'SECRETARY', 'TREASURER', 'AUDITOR'],
-  /** The society's office: meetings, letters and the deadline list. */
+  /** The society's office: meetings, letters, the deadline list, notices and complaints. */
   office: ['PLATFORM', 'CHAIRMAN', 'SECRETARY', 'TREASURER', 'COMMITTEE', 'OFFICE_STAFF'],
   /** The change history: who changed what. */
   history: ['PLATFORM', 'CHAIRMAN', 'SECRETARY', 'TREASURER', 'AUDITOR'],
@@ -36,10 +38,11 @@ export const can = (role: unknown, permission: Permission): boolean =>
   (PERMISSIONS[permission] as readonly Role[]).includes(normalizeRole(role))
 
 /**
- * Pages that need more than a signed-in user. First match wins; everything not listed is open to anyone in the society.
+ * Pages that need more than a signed-in user. First match wins; everything not listed is open to every office bearer.
  * (The API routes behind these pages enforce their own permission as well.)
  */
 const PAGE_RULES: ReadonlyArray<readonly [RegExp, Permission]> = [
+  [/^\/my(\/|$)/, 'member'],
   [/^\/platform(\/|$)/, 'platform'],
   [/^\/(setup|office-bearers|import)(\/|$)/, 'manage'],
   [/^\/(billing\/settings|payments\/new|bank)(\/|$)/, 'billing'],
@@ -55,5 +58,5 @@ export function requiredPermissionForPath(pathname: string): Permission {
 
 export const canAccessPath = (role: unknown, pathname: string): boolean => can(role, requiredPermissionForPath(pathname))
 
-/** Where to send someone who asked for a page they may not open. */
-export const FALLBACK_PATH = '/dashboard'
+/** The first page of a role, and where to send someone who asked for a page they may not open. */
+export const homePath = (role: unknown): string => (can(role, 'view') ? '/dashboard' : '/my')

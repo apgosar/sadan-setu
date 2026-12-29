@@ -1,13 +1,14 @@
 'use client'
 
-import { Building, Building2, CalendarClock, Car, ChartColumn, ClipboardCheck, ClipboardList, Globe, History, IndianRupee, Landmark, LayoutDashboard, Mail, NotebookPen, Presentation, ReceiptIndianRupee, Scale, Settings, Upload, Users, Wallet } from 'lucide-react'
+import { Building, Building2, CalendarClock, Car, ChartColumn, ClipboardCheck, ClipboardList, Globe, History, IndianRupee, Landmark, LayoutDashboard, Mail, Megaphone, MessageSquareWarning, NotebookPen, Presentation, ReceiptIndianRupee, Scale, Settings, Upload, UserRound, Users, Wallet } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useSession } from 'next-auth/react'
-import { canAccessPath } from '@/lib/authz'
+import { canAccessPath, homePath } from '@/lib/authz'
 import { useNav } from '@/components/layout/AppShell'
 import AppLogo from '@/components/layout/AppLogo'
 import { cn } from '@/components/ui/cn'
+import { trAny, type Lang } from '@/lib/i18n'
 import { activeNavHref } from '@/lib/nav'
 import { APP_NAME } from '@/lib/brand'
 
@@ -50,6 +51,8 @@ const NAV_ITEMS = [
       { href: '/deadlines', label: 'Deadlines', icon: CalendarClock },
       { href: '/meetings', label: 'Meetings', icon: Presentation },
       { href: '/letters', label: 'Letters', icon: Mail },
+      { href: '/notices', label: 'Notices', icon: Megaphone },
+      { href: '/complaints', label: 'Complaints', icon: MessageSquareWarning },
     ],
   },
   {
@@ -68,21 +71,32 @@ const NAV_ITEMS = [
     ],
   },
   {
+    section: 'My society',
+    items: [
+      { href: '/my', label: 'My account', icon: UserRound },
+      { href: '/my/notices', label: 'Notices', icon: Megaphone },
+      { href: '/my/complaints', label: 'Complaints', icon: MessageSquareWarning },
+    ],
+  },
+  {
     section: 'Platform',
     items: [{ href: '/platform', label: 'All Societies', icon: Globe }],
   },
 ]
 
-export default function Sidebar({ societyName }: { societyName: string }) {
+export default function Sidebar({ societyName, lang }: { societyName: string; lang: Lang }) {
   const pathname = usePathname()
   const { data: session } = useSession()
   const { open, close } = useNav()
   const role = session?.user?.role
   const platform = !!session?.user?.platform
+  // Office bearers reach their own notices and complaints from the tabs of My account; members' menu is in their language
+  const member = homePath(role) === '/my'
+  const text = (label: string) => (member ? trAny(lang, label) : label)
 
   const visibleNavItems = NAV_ITEMS.map((section) => ({
     ...section,
-    items: section.items.filter((i) => (i.href.startsWith('/platform') ? platform : canAccessPath(role, i.href))),
+    items: section.items.filter((i) => (i.href.startsWith('/platform') ? platform : i.href.startsWith('/my/') ? member : canAccessPath(role, i.href))),
   })).filter((section) => section.items.length > 0)
 
   const activeHref = activeNavHref(pathname, visibleNavItems.flatMap((s) => s.items.map((i) => i.href)))
@@ -91,7 +105,7 @@ export default function Sidebar({ societyName }: { societyName: string }) {
     <>
       <div className={cn('mobile-overlay', open && 'open')} onClick={close} aria-hidden="true" />
       <aside className={cn('sidebar', open && 'open')} aria-label="Main navigation">
-        <Link href="/dashboard" className="sidebar-logo" onClick={close} title={APP_NAME}>
+        <Link href={homePath(role)} className="sidebar-logo" onClick={close} title={APP_NAME}>
           <AppLogo className="sidebar-logo-icon" />
           <div className="sidebar-logo-text">
             {APP_NAME}
@@ -102,13 +116,13 @@ export default function Sidebar({ societyName }: { societyName: string }) {
         <nav className="sidebar-nav">
           {visibleNavItems.map((section) => (
             <div key={section.section}>
-              <div className="nav-section-label">{section.section}</div>
+              <div className="nav-section-label">{text(section.section)}</div>
               {section.items.map((item) => {
                 const isActive = item.href === activeHref
                 return (
-                  <Link key={item.href} href={item.href} className={cn('nav-item', isActive && 'active')} onClick={close} title={item.label} aria-current={isActive ? 'page' : undefined}>
+                  <Link key={item.href} href={item.href} className={cn('nav-item', isActive && 'active')} onClick={close} title={text(item.label)} aria-current={isActive ? 'page' : undefined}>
                     <span className="nav-item-icon" aria-hidden="true"><item.icon /></span>
-                    <span>{item.label}</span>
+                    <span>{text(item.label)}</span>
                   </Link>
                 )
               })}

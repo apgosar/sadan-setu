@@ -17,7 +17,7 @@ export default function SocietyPicker({ choices, current }: { choices: Choice[];
     setBusy(id); setError('')
     try {
       await fetchJson('/api/session/society', jsonRequest('POST', { societyId: id }))
-      router.push('/dashboard')
+      router.push('/')
       router.refresh()
     } catch (err) {
       setError(errorMessage(err))

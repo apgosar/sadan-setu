@@ -2,10 +2,12 @@ import NextAuth, { CredentialsSignin } from 'next-auth'
 import Credentials from 'next-auth/providers/credentials'
 import { prisma } from '@/lib/db'
 import { type Role } from '@/lib/roles'
+import { defaultSeat } from '@/lib/seat'
 import { DUMMY_HASH, verifyPassword } from '@/lib/password'
 import { clearBucket, clientIp, hit, peek } from '@/lib/rate-limit'
 import { logger } from '@/lib/logger'
 import { normalizePhone } from '@/lib/phone'
+import { enrolMember, memberSocieties } from '@/lib/member/access'
 import { verifyLoginOtp } from '@/lib/otp'
 import { revalidateToken, seatRole, SESSION_MAX_AGE_SECONDS, type SessionToken } from '@/lib/session-token'
 
@@ -51,22 +53,6 @@ export class TooManyAttempts extends CredentialsSignin {
 const WINDOW_MS = 15 * 60 * 1000
 const MAX_FAILURES_PER_ACCOUNT = 10
 const MAX_ATTEMPTS_PER_IP = 30
-
-/** The society someone lands in after signing in: the one they used last, else their first. */
-export async function defaultSeat(user: { id: string; isPlatformAdmin: boolean; lastSocietyId: string | null }): Promise<{ societyId: string; role: Role } | null> {
-  const memberships = await prisma.societyMembership.findMany({
-    where: { userId: user.id, isActive: true, society: { isActive: true } },
-    orderBy: { createdAt: 'asc' },
-    select: { societyId: true, role: true },
-  })
-  const pick = memberships.find((m) => m.societyId === user.lastSocietyId) ?? memberships[0]
-  if (pick) return { societyId: pick.societyId, role: seatRole(user, pick.role)! }
-  if (user.isPlatformAdmin) {
-    const society = await prisma.society.findFirst({ where: user.lastSocietyId ? { id: user.lastSocietyId } : { isActive: true }, orderBy: { createdAt: 'asc' }, select: { id: true } })
-    return society ? { societyId: society.id, role: 'PLATFORM' } : null
-  }
-  return null
-}
 
 type FoundUser = NonNullable<Awaited<ReturnType<typeof findUser>>>
 const findUser = (where: { mobile: string } | { email: string }) =>
@@ -128,6 +114,7 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
         if (!phone.ok || !phone.value) return null
         const ok = await verifyLoginOtp(phone.value, credentials.code, request ? clientIp(request) : 'unknown')
         if (!ok) return null
+        await enrolMember(phone.value) // an owner on record signing in for the first time gets a seat
         const user = await findUser({ mobile: phone.value })
         if (!user || !user.isActive) return null
         return signedIn(user)
@@ -148,10 +135,11 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
       }
       // Switching society (lib/society-switch.ts calls unstable_update): checked against the database, never trusted
       if (trigger === 'update' && session && typeof session.societyId === 'string' && token.id) {
-        const account = await prisma.user.findUnique({ where: { id: token.id }, select: { isPlatformAdmin: true } })
+        const account = await prisma.user.findUnique({ where: { id: token.id }, select: { isPlatformAdmin: true, mobile: true } })
         const membership = await prisma.societyMembership.findFirst({ where: { userId: token.id, societyId: session.societyId, isActive: true, society: { isActive: true } }, select: { role: true } })
         const society = await prisma.society.findUnique({ where: { id: session.societyId }, select: { isActive: true } })
-        const role = account && society?.isActive ? seatRole(account, membership?.role) : null
+        const owner = membership?.role !== 'MEMBER' || !account || (await memberSocieties(account.mobile)).includes(session.societyId)
+        const role = account && society?.isActive && owner ? seatRole(account, membership?.role) : null
         if (role) {
           token.societyId = session.societyId
           token.role = role
@@ -161,13 +149,15 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
       }
       try {
         return (await revalidateToken(token as SessionToken, async (id, societyId) => {
-          const account = await prisma.user.findUnique({ where: { id }, select: { isActive: true, isPlatformAdmin: true, tokenVersion: true } })
+          const account = await prisma.user.findUnique({ where: { id }, select: { isActive: true, isPlatformAdmin: true, tokenVersion: true, mobile: true } })
           if (!account || !societyId) return { account, membershipRole: null, societyActive: false }
           const [membership, society] = await Promise.all([
             prisma.societyMembership.findFirst({ where: { userId: id, societyId, isActive: true }, select: { role: true } }),
             prisma.society.findUnique({ where: { id: societyId }, select: { isActive: true } }),
           ])
-          return { account, membershipRole: membership?.role ?? null, societyActive: !!society?.isActive }
+          // A member's seat lasts as long as they are an owner on record and the society lets members sign in
+          const gone = membership?.role === 'MEMBER' && !(await memberSocieties(account.mobile)).includes(societyId)
+          return { account, membershipRole: gone ? null : (membership?.role ?? null), societyActive: !!society?.isActive }
         })) as typeof token | null
       } catch (err) {
         // Database unreachable: keep the session rather than signing everyone out; it is re-checked on the next request.

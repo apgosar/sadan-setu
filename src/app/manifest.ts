@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: `${APP_NAME} — ${APP_TAGLINE}`,
     short_name: APP_NAME,
     description: 'Records, billing and redevelopment for co-operative housing societies',
-    start_url: '/dashboard',
+    start_url: '/',
     scope: '/',
     display: 'standalone',
     orientation: 'portrait',

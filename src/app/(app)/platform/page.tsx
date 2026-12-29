@@ -11,7 +11,7 @@ export default async function PlatformPage() {
   if (!user.platform) redirect('/dashboard')
   const societies = await prisma.society.findMany({
     orderBy: { name: 'asc' },
-    include: { _count: { select: { units: true, memberships: true } } },
+    include: { _count: { select: { units: true, memberships: { where: { role: { not: 'MEMBER' } } } } } },
   })
   const rows = societies.map((s) => ({ id: s.id, name: s.name, city: s.city, code: s.code, units: s._count.units, bearers: s._count.memberships, isActive: s.isActive }))
   return (

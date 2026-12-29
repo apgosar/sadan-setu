@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { canAccessPath, can, requiredPermissionForPath } from '@/lib/authz'
+import { canAccessPath, can, homePath, PERMISSIONS, requiredPermissionForPath } from '@/lib/authz'
+import { ROLES } from '@/lib/roles'
 
 describe('who may open what', () => {
   it('keeps society setup, office bearers and imports to the Chairman and Secretary', () => {
@@ -19,9 +20,21 @@ describe('who may open what', () => {
     expect(canAccessPath('PLATFORM', '/platform')).toBe(true)
     expect(canAccessPath('CHAIRMAN', '/platform')).toBe(false)
   })
-  it('treats an unknown role as the read-only auditor', () => {
-    expect(can('SOMETHING', 'view')).toBe(true)
+  it('treats an unknown role as a member, who sees only their own page', () => {
+    expect(can('SOMETHING', 'member')).toBe(true)
+    expect(can('SOMETHING', 'view')).toBe(false)
     expect(can('SOMETHING', 'records')).toBe(false)
+  })
+})
+
+describe('members', () => {
+  it('open their own pages and nothing else', () => {
+    for (const path of ['/my', '/my/notices', '/my/complaints/c1']) expect(canAccessPath('MEMBER', path)).toBe(true)
+    for (const path of ['/dashboard', '/units/u1', '/accounts', '/reports', '/', '/mystery']) expect(canAccessPath('MEMBER', path)).toBe(false)
+    for (const p of Object.keys(PERMISSIONS)) expect(can('MEMBER', p as keyof typeof PERMISSIONS)).toBe(p === 'member')
+  })
+  it('are sent to a page they may open, never round in circles', () => {
+    for (const role of [...ROLES, null, 'SOMETHING']) expect(canAccessPath(role, homePath(role))).toBe(true)
   })
 })
 

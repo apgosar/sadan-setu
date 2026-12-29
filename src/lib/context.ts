@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import { auth } from '@/lib/auth'
-import { can, FALLBACK_PATH, type Permission } from '@/lib/authz'
+import { can, homePath, type Permission } from '@/lib/authz'
 import { prisma, societyDb } from '@/lib/db'
 import { normalizeRole } from '@/lib/roles'
 
@@ -14,7 +14,7 @@ export async function pageContext(permission: Permission = 'view') {
   const { societyId } = session.user
   if (!societyId || !session.user.role) redirect('/select-society')
   const role = normalizeRole(session.user.role)
-  if (!can(role, permission)) redirect(FALLBACK_PATH)
+  if (!can(role, permission)) redirect(homePath(role))
   const society = await prisma.society.findUnique({ where: { id: societyId } })
   if (!society) redirect('/select-society')
   return { user: session.user, role, societyId, society, db: societyDb(societyId) }

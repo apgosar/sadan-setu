@@ -33,6 +33,7 @@ const PEOPLE = {
   secretary: { name: 'Meera Kulkarni', mobile: '9000000002', email: 'secretary@example.com' },
   treasurer: { name: 'Prakash Joshi', mobile: '9000000003', email: 'treasurer@example.com' },
   auditor: { name: 'S. Deshpande', mobile: '9000000004', email: 'auditor@example.com' },
+  member: { name: 'Anita Gokhale', mobile: '9000000005', email: 'member@example.com' },
 }
 
 const FIRST = ['Ramesh', 'Sunita', 'Anil', 'Kavita', 'Suresh', 'Priya', 'Vijay', 'Neha', 'Mahesh', 'Asha', 'Rajesh', 'Pooja', 'Sanjay', 'Deepa', 'Ajay', 'Smita', 'Nitin', 'Varsha', 'Ganesh', 'Swati', 'Rahul', 'Anjali', 'Sachin', 'Shweta']
@@ -288,12 +289,36 @@ async function demoSociety(spec: { code: string; name: string; address: string; 
   return society
 }
 
+/** Members can sign in: one owner with a sign-in, notices, and complaints at every stage. */
+async function demoMembers(societyId: string, memberId: string, office: { id: string; name: string }) {
+  await prisma.society.update({ where: { id: societyId }, data: { memberLoginOn: true } })
+  const flats = await prisma.unit.findMany({ where: { societyId, unitNumber: { in: ['A-101', 'A-102', 'B-201'] } }, orderBy: { unitNumber: 'asc' }, select: { id: true } })
+  const [mine, next, other] = flats
+  if (!mine || !next || !other) throw new Error('The demo units are not there')
+  await prisma.ownership.updateMany({ where: { unitId: mine.id, holderOrder: 1, toDate: null }, data: { name: PEOPLE.member.name, mobile: PEOPLE.member.mobile } })
+  await prisma.societyMembership.upsert({ where: { userId_societyId: { userId: memberId, societyId } }, update: { role: 'MEMBER', isActive: true }, create: { userId: memberId, societyId, role: 'MEMBER' } })
+  const day = (n: number) => new Date(Date.now() - n * 86_400_000)
+  for (const n of [
+    { title: 'Water supply off on Sunday, 10 am to 2 pm', body: 'The overhead tanks will be cleaned on Sunday. Please store water for the morning.\n\nThe supply will be back by 2 pm.', status: 'PUBLISHED', publishedAt: day(2) },
+    { title: 'Sinking fund contribution from next month', body: 'As decided in the annual general meeting, the sinking fund contribution changes from the next bill. The minutes are with the office for anyone who wants to read them.', status: 'PUBLISHED', publishedAt: day(20) },
+    { title: 'Painting of the compound wall', body: 'Work starts next week. Please move two-wheelers away from the wall.', status: 'DRAFT', publishedAt: null },
+  ]) await prisma.notice.create({ data: { ...n, societyId, createdById: office.id } })
+  const complaint = async (n: number, unitId: string, data: { category: string; subject: string; details?: string; status: string; raisedBy: string }, reply?: string) => {
+    const c = await prisma.complaint.create({ data: { ...data, societyId, unitId, number: `C/DEMO/${String(n).padStart(4, '0')}`, createdAt: day(12 - n), closedAt: data.status === 'DONE' ? day(1) : null } })
+    if (reply) await prisma.complaintUpdate.create({ data: { societyId, complaintId: c.id, by: office.name, byId: office.id, fromOffice: true, text: reply, status: data.status, createdAt: day(1) } })
+  }
+  await complaint(1, mine.id, { category: 'LEAKAGE', subject: 'Water leaking from the bathroom ceiling', details: 'It started after the rain and is getting worse near the light.', status: 'IN_PROGRESS', raisedBy: PEOPLE.member.name }, 'The plumber will come on Saturday morning. Please keep the bathroom open.')
+  await complaint(2, next.id, { category: 'LIFT', subject: 'Lift stops between floors', status: 'OPEN', raisedBy: 'Vijay Shah' })
+  await complaint(3, other.id, { category: 'CLEANING', subject: 'Staircase not cleaned since Monday', status: 'DONE', raisedBy: 'Neha Mehta' }, 'Cleaned today, and the contractor has been told.')
+}
+
 async function main() {
   const hash = await bcrypt.hash(PASSWORD, 12)
   const platform = await user(PEOPLE.platform, hash, true)
   const secretary = await user(PEOPLE.secretary, hash)
   const treasurer = await user(PEOPLE.treasurer, hash)
   const auditor = await user(PEOPLE.auditor, hash)
+  const member = await user(PEOPLE.member, hash)
 
   const shanti = await demoSociety({
     code: 'SHANTIKUNJ', name: 'Shanti Kunj Co-operative Housing Society Ltd.', address: 'Link Road, Dahisar (W)', seed: 7,
@@ -312,10 +337,11 @@ async function main() {
   await demoBilling(shanti.id, treasurer.id, 11)
   await demoAccounts(shanti.id, treasurer.id, auditor.id)
   await demoOffice(shanti.id, secretary.id)
+  await demoMembers(shanti.id, member.id, secretary)
   await prisma.user.update({ where: { id: secretary.id }, data: { lastSocietyId: shanti.id } })
 
   const units = await prisma.unit.count()
-  console.log(`Seeded 2 societies, ${units} units. Users (mobile): platform ${platform.mobile}, secretary ${secretary.mobile}, treasurer ${treasurer.mobile}, auditor ${auditor.mobile}. Password: SEED_PASSWORD from .env (see .env.example)`)
+  console.log(`Seeded 2 societies, ${units} units. Users (mobile): platform ${platform.mobile}, secretary ${secretary.mobile}, treasurer ${treasurer.mobile}, auditor ${auditor.mobile}, member ${member.mobile}. Password: SEED_PASSWORD from .env (see .env.example)`)
 }
 
 main()

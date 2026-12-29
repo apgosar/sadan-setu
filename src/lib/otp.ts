@@ -1,14 +1,15 @@
 import crypto from 'crypto'
 import { prisma } from '@/lib/db'
 import { fail } from '@/lib/errors'
+import { memberSocieties } from '@/lib/member/access'
 import { logger } from '@/lib/logger'
 import { normalizePhone, PHONE_ERROR, whatsappDigits } from '@/lib/phone'
 import { clearBucket, clientIp, hit, peek } from '@/lib/rate-limit'
 import { LOGIN_OTP_TEMPLATE, resolveTemplateId, sendWhatsApp, whatsappConfigured } from '@/lib/whatsapp'
 
 /**
- * Sign-in with a 6-digit code sent on WhatsApp. Only an active user with an active membership (or a platform admin)
- * is sent a code; the code is stored as a keyed hash, lives 5 minutes, allows 5 tries and is used once.
+ * Sign-in with a 6-digit code sent on WhatsApp. Only an active office bearer, a platform admin, or an owner on record in
+ * a society that lets members sign in is sent a code; the code is stored as a keyed hash, lives 5 minutes, allows 5 tries and is used once.
  */
 const OTP_TTL_MS = 5 * 60 * 1000
 const MAX_REQUESTS_PER_MOBILE = 5
@@ -36,9 +37,10 @@ export function parseMobile(raw: string): string {
 async function signInAllowed(mobile: string): Promise<boolean> {
   const user = await prisma.user.findUnique({
     where: { mobile },
-    select: { isActive: true, isPlatformAdmin: true, memberships: { where: { isActive: true }, select: { id: true }, take: 1 } },
+    select: { isActive: true, isPlatformAdmin: true, memberships: { where: { isActive: true, role: { not: 'MEMBER' } }, select: { id: true }, take: 1 } },
   })
-  return !!user && user.isActive && (user.isPlatformAdmin || user.memberships.length > 0)
+  if (user && !user.isActive) return false
+  return !!user?.isPlatformAdmin || !!user?.memberships.length || (await memberSocieties(mobile)).length > 0
 }
 
 export async function requestLoginOtp(rawMobile: string, req: HeaderSource): Promise<{ maskedMobile: string; simulated: boolean }> {
@@ -51,7 +53,7 @@ export async function requestLoginOtp(rawMobile: string, req: HeaderSource): Pro
   // Only a developer's own computer can do without WhatsApp: there the code is written to the server log
   const canSend = whatsappConfigured() ? !!resolveTemplateId(LOGIN_OTP_TEMPLATE) : process.env.NODE_ENV !== 'production'
   if (!canSend) throw fail('unavailable', 'Sign-in codes on WhatsApp are not available yet. Sign in with your password, or ask the person who set up your society')
-  // Same answer whether or not the number is registered, so the form cannot be used to find out who is an office bearer
+  // Same answer whether or not the number is registered, so the form cannot be used to find out who is registered
   if (!(await signInAllowed(mobile))) return { maskedMobile, simulated: !whatsappConfigured() }
 
   const code = String(crypto.randomInt(100_000, 1_000_000))

@@ -25,7 +25,7 @@
     Optional settings: set them in this PowerShell window before running, and they are stored (replacing an older value):
         $env:GEMINI_API_KEY = "..."                      reads payment screenshots and cheques
         $env:GUPSHUP_API_KEY = "..."; $env:GUPSHUP_SOURCE = "91..."; $env:GUPSHUP_APP_NAME = "..."
-        $env:GUPSHUP_TEMPLATE_LOGIN_OTP = "..."          and _MAINTENANCE_BILL, _PAYMENT_RECEIPT, _PAYMENT_REMINDER, _REDEV_COMPARISON
+        $env:GUPSHUP_TEMPLATE_LOGIN_OTP = "..."          and _MAINTENANCE_BILL, _PAYMENT_RECEIPT, _PAYMENT_REMINDER, _SOCIETY_NOTICE, _REDEV_COMPARISON
     A setting left out keeps its stored value, or stays off (WhatsApp is then simulated; payments are typed in by hand).
 
     Full guide: docs/DEPLOYMENT_GCP.md
@@ -171,7 +171,7 @@ function ConvertTo-NeonUrls {
 
 # The settings you give through environment variables. Their values are never printed.
 $optionalSettings = @("GEMINI_API_KEY", "GUPSHUP_API_KEY", "GUPSHUP_SOURCE", "GUPSHUP_APP_NAME", "GUPSHUP_TEMPLATE_LOGIN_OTP",
-    "GUPSHUP_TEMPLATE_MAINTENANCE_BILL", "GUPSHUP_TEMPLATE_PAYMENT_RECEIPT", "GUPSHUP_TEMPLATE_PAYMENT_REMINDER", "GUPSHUP_TEMPLATE_REDEV_COMPARISON")
+    "GUPSHUP_TEMPLATE_MAINTENANCE_BILL", "GUPSHUP_TEMPLATE_PAYMENT_RECEIPT", "GUPSHUP_TEMPLATE_PAYMENT_REMINDER", "GUPSHUP_TEMPLATE_SOCIETY_NOTICE", "GUPSHUP_TEMPLATE_REDEV_COMPARISON")
 
 # Creates the first platform admin with a Cloud Run job on the app's own image (it has Prisma and bcrypt). The script is
 # passed base64-encoded in an environment variable, so no quoting can break it. It does nothing when the database has users.

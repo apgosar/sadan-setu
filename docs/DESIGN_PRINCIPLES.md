@@ -95,6 +95,18 @@ in `REPORTS`. The page, the Excel file and the PDF come from the table, so a new
 - **Registers** (members, shares, transfers, nominations, tenants, parking, vehicles, resolutions, letters) are reports
   made from the records, so there is no second book to keep.
 
+## Members: sign-in, notices, complaints
+
+- **A member is a current owner whose mobile is on record**, in a society that lets members sign in (off until the
+  Chairman or Secretary turns it on). `src/lib/member/access.ts` reads that from the ownership records every time, so a
+  sold flat closes the door by itself. The `MEMBER` seat is made at the first sign-in, never by hand.
+- **The `view` permission means an office bearer.** Members have only `member`, and a role the app does not know is a member.
+  A route that members can call uses `route('member', ...)` and checks the unit itself with `assertMayRead` / `assertMyUnit` /
+  `mayReadDocument`; what is refused answers "not found". Nothing from before the day they owned the unit is shown.
+- **Pages under `/my`** speak English or Marathi: the English text is the key (`tr`, `trAny` in `src/lib/i18n.ts`), so a new
+  phrase must be added there before it compiles. Office pages are in English.
+- **Notices** are drafts, then published (they no longer change), then withdrawn. The WhatsApp message carries the title only.
+
 ## Records that must not vanish
 
 - A unit with a bill, a payment or a share certificate is never deleted, alone or with its building: `lib/units.ts`
@@ -178,6 +190,11 @@ in `REPORTS`. The page, the Excel file and the PDF come from the table, so a new
 | A small form in a dialog, from a list of fields | `FormModal` | `src/components/forms/FormModal.tsx` |
 | Checking form input (blank = not given, dates, rupees) | `needed`, `optText`, `neededDay`, `neededMoney` ... | `src/lib/fields.ts` |
 | Papers of a proposal, meeting, letter ... | `ATTACHABLE`, `saveAttachedDocument`; `AttachedDocuments` | `src/lib/documents.ts`, `src/components/records/AttachedDocuments.tsx` |
+| Who is a member, and what they may open | `memberSocieties`, `enrolMember`, `assertMayRead`, `assertMyUnit`, `mayReadDocument` | `src/lib/member/access.ts` |
+| Members' pages | `MemberPage`, `MyUnitCard`, `NewComplaint`, `ComplaintThread`; `myUnits`, `shownNotices`, `myComplaints` | `src/components/member/`, `src/lib/member/portal.ts` |
+| English and Marathi | `tr`, `trAny`, `currentLang`, `LanguageSwitch` | `src/lib/i18n.ts`, `src/lib/i18n-server.ts` |
+| Notices, complaints | `publishNotice`, `createComplaint`, `officeReply`, `memberReply` | `src/lib/member/notices.ts`, `complaints.ts` |
+| First page of a role; the seat after signing in | `homePath`; `defaultSeat` | `src/lib/authz.ts`; `src/lib/seat.ts` |
 | Sending back a PDF or Excel file | `fileResponse` | `src/lib/pdf/file-response.ts` |
 | Billing screens | `BankEntries`, `UpiQr`, `BillingSetup`, `InterestRates`, `BillRuns`, `RunDetail`, `RecordPayment`, `PaymentsList`, `DuesList`, `UnitLedger` | `src/components/billing/` |
 | Paise on screen | `formatPaise` | `src/lib/format.ts` |

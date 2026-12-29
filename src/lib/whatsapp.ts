@@ -48,12 +48,20 @@ export const REDEV_COMPARISON_TEMPLATE = 'redevelopment_comparison'
  */
 export const PAYMENT_REMINDER_TEMPLATE = 'payment_reminder'
 
+/**
+ * SOCIETY_NOTICE_TEMPLATE: Utility template, text only. Body:
+ *   Dear Member, there is a new notice from {{1}}: {{2}}. Sign in to Sadan Setu or ask the society office to read it in full. Thank you.
+ * params [society name, title of the notice]
+ */
+export const SOCIETY_NOTICE_TEMPLATE = 'society_notice'
+
 /** The env var that holds the Gupshup template ID (a UUID) of each template. */
 export const TEMPLATE_ENV: Record<string, string> = {
   [LOGIN_OTP_TEMPLATE]: 'GUPSHUP_TEMPLATE_LOGIN_OTP',
   [MAINTENANCE_BILL_TEMPLATE]: 'GUPSHUP_TEMPLATE_MAINTENANCE_BILL',
   [PAYMENT_RECEIPT_TEMPLATE]: 'GUPSHUP_TEMPLATE_PAYMENT_RECEIPT',
   [PAYMENT_REMINDER_TEMPLATE]: 'GUPSHUP_TEMPLATE_PAYMENT_REMINDER',
+  [SOCIETY_NOTICE_TEMPLATE]: 'GUPSHUP_TEMPLATE_SOCIETY_NOTICE',
   [REDEV_COMPARISON_TEMPLATE]: 'GUPSHUP_TEMPLATE_REDEV_COMPARISON',
 }
 

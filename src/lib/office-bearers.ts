@@ -23,17 +23,17 @@ async function userFor(data: Bearer) {
 export async function addOfficeBearer(societyId: string, actorId: string, data: Bearer) {
   const user = await userFor(data)
   const already = await prisma.societyMembership.findUnique({ where: { userId_societyId: { userId: user.id, societyId } } })
-  if (already) throw fail('conflict', `${user.name} is already an office bearer of this society`)
-  const membership = await prisma.societyMembership.create({
-    data: { userId: user.id, societyId, role: data.role, designation: data.designation, isActive: data.isActive, fromDate: new Date() },
-  })
+  if (already && already.role !== 'MEMBER') throw fail('conflict', `${user.name} is already an office bearer of this society`)
+  const seat = { role: data.role, designation: data.designation, isActive: data.isActive, fromDate: new Date(), toDate: null }
+  // A member who has signed in already has a membership: it becomes the office bearer's
+  const membership = already ? await prisma.societyMembership.update({ where: { id: already.id }, data: seat }) : await prisma.societyMembership.create({ data: { userId: user.id, societyId, ...seat } })
   await audit({ societyId, userId: actorId, entityType: 'officeBearer', entityId: membership.id, action: 'created', newValues: { name: data.name, role: data.role } })
   return membership
 }
 
 async function assertManagerRemains(db: SocietyDb, membershipId: string, nextRole: string | null, nextActive: boolean) {
   const current = await db.societyMembership.findUnique({ where: { id: membershipId } })
-  if (!current) throw fail('notFound', 'Office bearer not found')
+  if (!current || current.role === 'MEMBER') throw fail('notFound', 'Office bearer not found')
   const losingManager = MANAGERS.includes(current.role) && current.isActive && (!nextActive || !nextRole || !MANAGERS.includes(nextRole))
   if (losingManager) {
     const others = await db.societyMembership.count({ where: { id: { not: membershipId }, isActive: true, role: { in: MANAGERS } } })

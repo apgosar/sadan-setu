@@ -17,6 +17,7 @@ export const HISTORY_GROUPS = [
   { value: 'UNITS', label: 'Units and records', types: ['unit', 'building', 'parkingSlot', 'document', 'import', ...Object.keys(RECORD_KINDS)] },
   { value: 'BILLING', label: 'Billing and payments', types: ['billRun', 'bill', 'payment', 'billHead', 'interestRate', 'reminder', 'bankEntry'] },
   { value: 'ACCOUNTS', label: 'Accounts and audit', types: ['books', 'account', 'voucher', 'auditPoint'] },
+  { value: 'MEMBERS', label: 'Notices and complaints', types: ['notice', 'complaint', 'memberLogin'] },
   { value: 'OFFICE', label: 'Meetings, letters and deadlines', types: ['meeting', 'meetingItem', 'letter', 'deadline'] },
   { value: 'SOCIETY', label: 'Society and office bearers', types: ['society', 'officeBearer'] },
   { value: 'REDEVELOPMENT', label: 'Redevelopment', types: ['redevProposal', 'redevComparison'] },
@@ -29,6 +30,7 @@ const THINGS: Record<string, string> = {
   payment: 'Payment', billHead: 'Bill head', interestRate: 'Interest rate', society: 'Society', officeBearer: 'Office bearer',
   reminder: 'Payment reminder', bankEntry: 'Bank entry',
   books: 'Books', account: 'Account', voucher: 'Voucher', auditPoint: 'Audit point',
+  notice: 'Notice', complaint: 'Complaint', memberLogin: 'Members\' sign-in',
   meeting: 'Meeting', meetingItem: 'Agenda item', letter: 'Letter', deadline: 'Deadline',
   redevProposal: 'Redevelopment proposal', redevComparison: 'Redevelopment comparison',
 }
@@ -44,6 +46,7 @@ const kindOf = (type: string) => (type in RECORD_KINDS ? RECORD_KINDS[type as Re
 /** Ids and bookkeeping that mean nothing to a reader */
 const HIDDEN = /^(id|sequence|hasCopy|createdAt|updatedAt|entityType|proposals|reading)$|Id$|Ids$|Key$/
 const LABELS: Record<string, string> = {
+  memberLoginOn: 'Members can sign in', showUntil: 'Shown until',
   openingPaise: 'Opening balance', booksStartDate: 'Books start on', booksLockedTo: 'Locked up to', voucherDate: 'Date', party: 'Paid to or received from', heading: 'Listed under', moneyKind: 'Bank or cash',
   toName: 'To', repeatMonths: 'Repeats after (months)', remindDays: 'Shown as due soon (days before)', doneOn: 'Done on', doneNote: 'Note', basis: 'Rule', membersTotal: 'Members entitled to attend', membersPresent: 'Members present', votesFor: 'Votes for', votesAgainst: 'Votes against',
   unitNumber: 'Unit number', floorNumber: 'Floor', carpetAreaSqft: 'Carpet area (sq ft)', builtupAreaSqft: 'Built-up area (sq ft)', agreementAreaSqft: 'Area as per agreement (sq ft)',

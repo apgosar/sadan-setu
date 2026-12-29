@@ -109,6 +109,8 @@ export const DOCUMENT_KINDS = [
   { value: 'FILING_PROOF', label: 'Proof of filing' },
   { value: 'EXPENSE_BILL', label: 'Bill or invoice' },
   { value: 'AUDIT_REPORT', label: 'Audit report' },
+  { value: 'NOTICE_PAPER', label: 'Paper with a notice' },
+  { value: 'PHOTO', label: 'Photo' },
   { value: 'OTHER', label: 'Other' },
 ] as const
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number]['value']
@@ -212,6 +214,36 @@ export const AUDIT_POINT_STATUS: Record<string, StatusStyle> = {
   OPEN: { label: 'To answer', badge: 'badge-warning' },
   ANSWERED: { label: 'Answered', badge: 'badge-info' },
   CLOSED: { label: 'Closed', badge: 'badge-success' },
+}
+
+// ── Notices and complaints ───────────────────────────────────────────────────
+
+export const NOTICE_STATUS: Record<string, StatusStyle> = {
+  DRAFT: { label: 'Draft', badge: 'badge-warning' },
+  PUBLISHED: { label: 'Published', badge: 'badge-success' },
+  WITHDRAWN: { label: 'Withdrawn', badge: 'badge-muted' },
+}
+
+export const COMPLAINT_KINDS = [
+  { value: 'WATER', label: 'Water' },
+  { value: 'LEAKAGE', label: 'Leakage or seepage' },
+  { value: 'LIFT', label: 'Lift' },
+  { value: 'ELECTRICITY', label: 'Electricity' },
+  { value: 'CLEANING', label: 'Cleaning' },
+  { value: 'SECURITY', label: 'Security' },
+  { value: 'PARKING', label: 'Parking' },
+  { value: 'NOISE', label: 'Noise or nuisance' },
+  { value: 'BILLING', label: 'Bill or payment' },
+  { value: 'RECORDS', label: 'Correction in my details' },
+  { value: 'OTHER', label: 'Something else' },
+] as const
+export const complaintKindLabel = (k: string) => COMPLAINT_KINDS.find((x) => x.value === k)?.label ?? humanize(k)
+
+export const COMPLAINT_STATUS: Record<string, StatusStyle> = {
+  OPEN: { label: 'New', badge: 'badge-warning' },
+  IN_PROGRESS: { label: 'Being worked on', badge: 'badge-info' },
+  DONE: { label: 'Solved', badge: 'badge-success' },
+  CLOSED: { label: 'Closed', badge: 'badge-muted' },
 }
 
 // ── Redevelopment ─────────────────────────────────────────────────────────────

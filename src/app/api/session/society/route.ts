@@ -10,6 +10,6 @@ export async function POST(req: Request) {
   const parsed = await parseBody(req, z.object({ societyId: z.string().min(1) }))
   if (parsed.error) return parsed.error
   const updated = await unstable_update({ societyId: parsed.data.societyId } as never)
-  if (updated?.user?.societyId !== parsed.data.societyId) return apiError('forbidden', 'You are not an office bearer of that society')
+  if (updated?.user?.societyId !== parsed.data.societyId) return apiError('forbidden', 'You cannot sign in to that society')
   return Response.json({ success: true })
 }

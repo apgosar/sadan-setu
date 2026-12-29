@@ -71,6 +71,7 @@ $env:GUPSHUP_TEMPLATE_LOGIN_OTP = "<template id>"
 $env:GUPSHUP_TEMPLATE_MAINTENANCE_BILL = "<template id>"
 $env:GUPSHUP_TEMPLATE_PAYMENT_RECEIPT = "<template id>"
 $env:GUPSHUP_TEMPLATE_PAYMENT_REMINDER = "<template id>"
+$env:GUPSHUP_TEMPLATE_SOCIETY_NOTICE = "<template id>"
 $env:GUPSHUP_TEMPLATE_REDEV_COMPARISON = "<template id>"
 .\deploy-cloudrun.ps1
 ```
@@ -78,7 +79,7 @@ $env:GUPSHUP_TEMPLATE_REDEV_COMPARISON = "<template id>"
 The wording of the templates to submit to Gupshup is in [`src/lib/whatsapp.ts`](../src/lib/whatsapp.ts).
 
 Until these are set: payment photos are still kept but the details are typed in by hand; WhatsApp messages are only
-simulated, and nobody can sign in with a WhatsApp code: only the platform admin, who has a password, can sign in.
+simulated, and nobody, members included, can sign in with a WhatsApp code: only the platform admin, who has a password, can sign in.
 
 ## The daily job (reminders)
 

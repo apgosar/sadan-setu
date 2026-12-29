@@ -6,6 +6,7 @@ import { SessionProvider } from 'next-auth/react'
 import type { Session } from 'next-auth'
 import Sidebar from '@/components/layout/Sidebar'
 import { FeedbackProvider, FormEffects } from '@/components/ui'
+import type { Lang } from '@/lib/i18n'
 import { cn } from '@/components/ui/cn'
 
 const COLLAPSED_KEY = 'society.sidebar-collapsed'
@@ -31,7 +32,7 @@ export const useNav = (): NavState => {
 }
 
 /** Everything around a signed-in page: session, sidebar (and its phone drawer), toasts and confirm dialogs. */
-export default function AppShell({ session, societyName, children }: { session: Session; societyName: string; children: ReactNode }) {
+export default function AppShell({ session, societyName, lang, children }: { session: Session; societyName: string; lang: Lang; children: ReactNode }) {
   const [open, setOpen] = useState(false)
   const collapsed = useSyncExternalStore(subscribeCollapsed, readCollapsed, () => false) // the desktop side bar as a narrow rail
   const pathname = usePathname()
@@ -64,7 +65,7 @@ export default function AppShell({ session, societyName, children }: { session: 
         <FeedbackProvider>
           <FormEffects />
           <div className={cn('admin-layout', collapsed && 'collapsed')}>
-            <Sidebar societyName={societyName} />
+            <Sidebar societyName={societyName} lang={lang} />
             <div className="admin-main">{children}</div>
           </div>
         </FeedbackProvider>

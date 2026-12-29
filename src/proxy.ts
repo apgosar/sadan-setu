@@ -1,6 +1,6 @@
 import { auth } from '@/lib/auth'
 import { NextResponse } from 'next/server'
-import { canAccessPath, FALLBACK_PATH } from '@/lib/authz'
+import { canAccessPath, homePath } from '@/lib/authz'
 
 export default auth(async (req) => {
   const { pathname } = req.nextUrl
@@ -11,7 +11,7 @@ export default auth(async (req) => {
   if (alwaysPublic) return NextResponse.next()
 
   if (pathname === '/login') {
-    if (isLoggedIn) return NextResponse.redirect(new URL('/dashboard', req.url))
+    if (isLoggedIn) return NextResponse.redirect(new URL(homePath(req.auth?.user?.role), req.url))
     return NextResponse.next()
   }
 
@@ -31,9 +31,9 @@ export default auth(async (req) => {
   // Page access by role (API routes check their own permission as well)
   const role = pathname.startsWith('/platform') ? (user?.platform ? 'PLATFORM' : user?.role) : user?.role
   if (!pathname.startsWith('/api/') && !outsideSociety && !canAccessPath(role, pathname)) {
-    return NextResponse.redirect(new URL(FALLBACK_PATH, req.url))
+    return NextResponse.redirect(new URL(homePath(role), req.url))
   }
-  if (pathname.startsWith('/platform') && !user?.platform) return NextResponse.redirect(new URL(FALLBACK_PATH, req.url))
+  if (pathname.startsWith('/platform') && !user?.platform) return NextResponse.redirect(new URL(homePath(user?.role), req.url))
 
   return NextResponse.next()
 })

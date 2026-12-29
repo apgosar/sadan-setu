@@ -87,7 +87,7 @@ export async function comparisonPdf(db: SocietyDb, societyId: string, ids: strin
 /** The society's office bearers, for choosing who gets the comparison. */
 export async function committee(db: SocietyDb) {
   const rows = await db.societyMembership.findMany({
-    where: { isActive: true, toDate: null },
+    where: { isActive: true, toDate: null, role: { not: 'MEMBER' } },
     select: { id: true, role: true, designation: true, user: { select: { name: true, mobile: true } } },
     orderBy: { createdAt: 'asc' },
   })

@@ -6,6 +6,7 @@ import OfficeBearers from './OfficeBearers'
 export default async function OfficeBearersPage() {
   const { db, society, user } = await pageContext('manage')
   const memberships = await db.societyMembership.findMany({
+    where: { role: { not: 'MEMBER' } },
     include: { user: { select: { name: true, mobile: true, email: true } } },
     orderBy: [{ isActive: 'desc' }, { createdAt: 'asc' }],
   })
