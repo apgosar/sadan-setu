@@ -40,11 +40,20 @@ export const PAYMENT_RECEIPT_TEMPLATE = 'payment_receipt'
  */
 export const REDEV_COMPARISON_TEMPLATE = 'redevelopment_comparison'
 
+/**
+ * PAYMENT_REMINDER_TEMPLATE: Utility template, text only. Body:
+ *   Dear Member, this is a reminder from {{1}}. Dues of ₹{{2}} for unit {{3}} are unpaid as on {{4}}.
+ *   Please pay soon to avoid interest. If you have already paid, please send the payment details to the society office. Thank you.
+ * params [society name, amount, unit, date]
+ */
+export const PAYMENT_REMINDER_TEMPLATE = 'payment_reminder'
+
 /** The env var that holds the Gupshup template ID (a UUID) of each template. */
 export const TEMPLATE_ENV: Record<string, string> = {
   [LOGIN_OTP_TEMPLATE]: 'GUPSHUP_TEMPLATE_LOGIN_OTP',
   [MAINTENANCE_BILL_TEMPLATE]: 'GUPSHUP_TEMPLATE_MAINTENANCE_BILL',
   [PAYMENT_RECEIPT_TEMPLATE]: 'GUPSHUP_TEMPLATE_PAYMENT_RECEIPT',
+  [PAYMENT_REMINDER_TEMPLATE]: 'GUPSHUP_TEMPLATE_PAYMENT_REMINDER',
   [REDEV_COMPARISON_TEMPLATE]: 'GUPSHUP_TEMPLATE_REDEV_COMPARISON',
 }
 

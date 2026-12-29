@@ -7,6 +7,8 @@ import { formatPhone } from '@/lib/phone'
 import { categoryLabel, paymentModeLabel } from '@/lib/status'
 import { billingSettings } from './accounts'
 import { interestOn } from './interest'
+import { qrSvg } from './qr'
+import { upiLink, upiNote } from './upi'
 
 /**
  * The maintenance bill and the payment receipt as A4 PDFs, on the society's letterhead. The same PDF is downloaded
@@ -15,7 +17,8 @@ import { interestOn } from './interest'
 
 const money = (paise: number) => formatMoney(paise / 100)
 
-function bankBox(s: SocietyRow) {
+/** Where to pay, with a UPI code for the amount when the society has a UPI ID. */
+function bankBox(s: SocietyRow, amountPaise: number, note: string) {
   const rows = [
     s.bankAccountName ? `Account name: <strong>${e(s.bankAccountName)}</strong>` : '',
     s.bankName ? `Bank: ${e(s.bankName)}` : '',
@@ -24,7 +27,8 @@ function bankBox(s: SocietyRow) {
     s.upiId ? `UPI: <strong>${e(s.upiId)}</strong>` : '',
   ].filter(Boolean)
   if (rows.length === 0) return ''
-  return `<div class="box"><h3>Pay to</h3>${rows.join('<br>')}<br><span class="basis">Write your unit number in the payment remarks.</span></div>`
+  const link = upiLink({ upiId: s.upiId, name: s.bankAccountName || s.name, amountPaise, note })
+  return `<div class="box pay"><div><h3>Pay to</h3>${rows.join('<br>')}<br><span class="basis">Write your unit number in the payment remarks.</span></div>${link ? `<div class="qr">${qrSvg(link, '32mm')}<br>Scan to pay ₹${money(amountPaise)}<br>with any UPI app</div>` : ''}</div>`
 }
 
 export async function loadBillForPdf(db: SocietyDb, societyId: string, billId: string) {
@@ -72,7 +76,7 @@ export function billHtml({ bill, society, interest }: BillData) {
       </tbody>
     </table>
     <div class="words">${bill.totalDuePaise > 0 ? e(amountInWords(bill.totalDuePaise / 100)) : ''}</div>
-    ${bill.totalDuePaise > 0 ? bankBox(society) : ''}
+    ${bill.totalDuePaise > 0 ? bankBox(society, bill.totalDuePaise, upiNote(u.unitNumber, bill.number)) : ''}
     ${interest.ratePercent > 0 ? `<p class="basis">Simple interest at ${interest.ratePercent}% a year is charged on dues not paid by the due date${interest.graceDays ? ` (after ${interest.graceDays} days' grace)` : ''}.</p>` : ''}
     ${society.billNote ? `<div class="box note">${e(society.billNote)}</div>` : ''}
     <div class="sign"><span>This is a computer generated bill.</span><span>For <strong>${e(society.name)}</strong><br><br>Hon. Secretary / Treasurer</span></div>`

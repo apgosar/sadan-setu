@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { cn } from './cn'
-import { ACTIVE_STATUS, BILL_STATUS, CERTIFICATE_STATUS, OCCUPANCY, PAYMENT_STATUS, PROPOSAL_STATUS, RENT_STATUS, RUN_STATUS, SEND_STATUS, humanize, type StatusStyle } from '@/lib/status'
+import { ACTIVE_STATUS, BANK_STATUS, BILL_STATUS, CERTIFICATE_STATUS, OCCUPANCY, PAYMENT_STATUS, PROPOSAL_STATUS, RENT_STATUS, RUN_STATUS, SEND_STATUS, humanize, type StatusStyle } from '@/lib/status'
 
 export type BadgeVariant = 'primary' | 'success' | 'warning' | 'danger' | 'info' | 'orange' | 'muted'
 
@@ -17,6 +17,7 @@ const REGISTRIES = {
   bill: BILL_STATUS,
   send: SEND_STATUS,
   payment: PAYMENT_STATUS,
+  bank: BANK_STATUS,
   proposal: PROPOSAL_STATUS,
 } as const satisfies Record<string, Record<string, StatusStyle>>
 

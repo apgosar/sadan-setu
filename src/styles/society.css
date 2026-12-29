@@ -154,3 +154,23 @@
   .payment-entry { grid-template-columns: minmax(0, 1fr); }
   .upload-box > * { flex: 1 1 100%; }
 }
+
+/* Reports */
+.report-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: var(--space-2); }
+.report-links .choice-row { margin-top: 0; text-decoration: none; }
+.report-controls { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-4); }
+.report-dates { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); min-width: 0; }
+.report-dates .form-group { margin: 0; flex: 1 1 140px; }
+.report-wide th, .report-wide td { white-space: nowrap; font-size: var(--text-xs); }
+.report-group td { font-weight: 600; background: var(--bg-surface); }
+.report-total td { font-weight: 700; border-top: 2px solid var(--border-color); }
+@media (max-width: 640px) {
+  .report-blank { display: none !important; }
+}
+
+/* Bank statement */
+.bank-text { overflow-wrap: anywhere; max-width: 420px; font-size: var(--text-sm); }
+
+/* UPI code */
+.upi-qr { display: grid; justify-items: center; gap: var(--space-3); text-align: center; }
+.upi-qr svg { background: var(--qr-paper); fill: var(--qr-ink); width: min(260px, 100%); height: auto; border-radius: var(--radius-md); }

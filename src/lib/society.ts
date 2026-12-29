@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { normalizePhone, PHONE_ERROR } from '@/lib/phone'
 import { parseDate } from '@/lib/record-kinds'
+import { isUpiId } from '@/lib/billing/upi'
 import { SOCIETY_ROLES } from '@/lib/roles'
 
 /** The society's own details, and the people who run it. Client-safe schemas. */
@@ -28,7 +29,7 @@ export const SocietySchema = z.object({
   bankAccountName: text(120),
   bankAccountNumber: text(30),
   bankIfsc: z.string().trim().toUpperCase().optional().transform((v) => v || null).refine((v) => !v || /^[A-Z]{4}0[A-Z0-9]{6}$/.test(v), 'IFSC is not valid'),
-  upiId: text(80),
+  upiId: text(80).refine((v) => !v || isUpiId(v), 'UPI ID is not valid. It looks like name@bank'),
 })
 export type SocietyInput = z.input<typeof SocietySchema>
 

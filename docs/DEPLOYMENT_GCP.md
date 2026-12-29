@@ -70,14 +70,30 @@ $env:GUPSHUP_APP_NAME = "<Gupshup app name>"
 $env:GUPSHUP_TEMPLATE_LOGIN_OTP = "<template id>"
 $env:GUPSHUP_TEMPLATE_MAINTENANCE_BILL = "<template id>"
 $env:GUPSHUP_TEMPLATE_PAYMENT_RECEIPT = "<template id>"
+$env:GUPSHUP_TEMPLATE_PAYMENT_REMINDER = "<template id>"
 $env:GUPSHUP_TEMPLATE_REDEV_COMPARISON = "<template id>"
 .\deploy-cloudrun.ps1
 ```
 
-The wording of the four templates to submit to Gupshup is in [`src/lib/whatsapp.ts`](../src/lib/whatsapp.ts).
+The wording of the templates to submit to Gupshup is in [`src/lib/whatsapp.ts`](../src/lib/whatsapp.ts).
 
 Until these are set: payment photos are still kept but the details are typed in by hand; WhatsApp messages are only
 simulated, and nobody can sign in with a WhatsApp code: only the platform admin, who has a password, can sign in.
+
+## The daily job (reminders)
+
+A society can have dues reminders sent by themselves each morning (Bill heads and settings > Billing settings). That
+needs something to call the app once a day. Set it up once, after a deploy, with Google's Cloud Scheduler (three jobs
+are free):
+
+```powershell
+gcloud services enable cloudscheduler.googleapis.com --project=sadan-setu
+$site = gcloud run services describe sadan-setu --region=asia-southeast1 --project=sadan-setu --format="value(status.url)"
+$secret = gcloud secrets versions access latest --secret=sadan-setu-CRON_SECRET --project=sadan-setu
+gcloud scheduler jobs create http sadan-setu-daily --schedule="7 10 * * *" --time-zone="Asia/Kolkata" --uri="$site/api/cron/daily" --http-method=POST --headers="Authorization=Bearer $secret" --location=asia-southeast1 --project=sadan-setu
+```
+
+It runs at 10:07 each morning. A second call on the same day sends nothing again.
 
 ## Your own address (sadansetu.in)
 

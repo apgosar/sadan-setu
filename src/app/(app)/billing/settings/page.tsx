@@ -18,7 +18,7 @@ export default async function BillingSettingsPage() {
   const settings = {
     billingCycle: society.billingCycle, billDueDays: society.billDueDays, interestCapFrom: isoDay(society.interestCapFrom),
     billPrefix: society.billPrefix, receiptPrefix: society.receiptPrefix,
-    roundBills: society.roundBills, billNote: society.billNote ?? '', openingBalanceDate: society.openingBalanceDate ? isoDay(society.openingBalanceDate) : '',
+    roundBills: society.roundBills, billNote: society.billNote ?? '', autoReminders: society.autoReminders, reminderAfterDays: society.reminderAfterDays, reminderEveryDays: society.reminderEveryDays, openingBalanceDate: society.openingBalanceDate ? isoDay(society.openingBalanceDate) : '',
   }
   return (
     <>

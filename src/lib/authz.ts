@@ -36,7 +36,7 @@ export const can = (role: unknown, permission: Permission): boolean =>
 const PAGE_RULES: ReadonlyArray<readonly [RegExp, Permission]> = [
   [/^\/platform(\/|$)/, 'platform'],
   [/^\/(setup|office-bearers|import)(\/|$)/, 'manage'],
-  [/^\/(billing\/settings|payments\/new)(\/|$)/, 'billing'],
+  [/^\/(billing\/settings|payments\/new|bank)(\/|$)/, 'billing'],
   [/^\/redevelopment\/new(\/|$)/, 'redevelopment'],
   [/^\/history(\/|$)/, 'history'],
 ]

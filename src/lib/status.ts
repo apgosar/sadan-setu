@@ -150,6 +150,12 @@ export const PAYMENT_STATUS: Record<string, StatusStyle> = {
   REVERSED: { label: 'Reversed', badge: 'badge-muted' },
 }
 
+export const BANK_STATUS: Record<string, StatusStyle> = {
+  UNMATCHED: { label: 'To match', badge: 'badge-warning' },
+  MATCHED: { label: 'Matched', badge: 'badge-success' },
+  IGNORED: { label: 'Set aside', badge: 'badge-muted' },
+}
+
 // ── Redevelopment ─────────────────────────────────────────────────────────────
 
 export const PROPOSAL_STATUS: Record<string, StatusStyle> = {

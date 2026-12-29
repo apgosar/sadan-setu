@@ -1,5 +1,5 @@
 import { interestOn, rateSteps, type InterestRules } from './interest'
-import { addDays, dayOf } from './periods'
+import { addDays, dayOf, daysBetween } from './periods'
 
 /**
  * A unit's account with the society, worked out from its dues brought forward, its issued bills and its recorded
@@ -43,6 +43,8 @@ export interface Ledger {
   balancePaise: number
   /** Of that, what is past its due date */
   overduePaise: number
+  /** What is unpaid, by how many days it is past its due date (an advance is not taken off: it is 0 while dues remain) */
+  ageing: Ageing
   /** The due date of the oldest charge still unpaid */
   oldestUnpaidDue: Date | null
   /** Interest accrued to `asOf`, in paise (unrounded) */
@@ -51,6 +53,9 @@ export interface Ledger {
   unbilledInterestPaise: number
   lastPayment: { date: Date; amountPaise: number } | null
 }
+
+export interface Ageing { notDue: number; upTo30: number; upTo60: number; upTo90: number; over90: number }
+const ageBand = (days: number): keyof Ageing => (days <= 0 ? 'notDue' : days <= 30 ? 'upTo30' : days <= 60 ? 'upTo60' : days <= OVERDUE_DAYS ? 'upTo90' : 'over90')
 
 interface Due { due: Date; interestFrom: Date; unpaid: number; isInterest: boolean }
 
@@ -149,12 +154,15 @@ export function buildLedger(input: LedgerInput, asOf: Date | string = new Date()
 
   const unpaid = dues.filter((d) => d.unpaid > 0)
   const overdue = unpaid.filter((d) => d.due.getTime() < until.getTime())
+  const ageing: Ageing = { notDue: 0, upTo30: 0, upTo60: 0, upTo90: 0, over90: 0 }
+  for (const d of unpaid) ageing[ageBand(daysBetween(d.due, until))] += d.unpaid
   const payments = entries.filter((e) => e.kind === 'PAYMENT')
   const last = payments[payments.length - 1]
   return {
     entries,
     balancePaise: balance,
     overduePaise: overdue.reduce((s, d) => s + d.unpaid, 0),
+    ageing,
     oldestUnpaidDue: unpaid[0]?.due ?? null,
     accruedInterest: accrued,
     unbilledInterestPaise: Math.max(0, Math.round(accrued) - billedInterest),

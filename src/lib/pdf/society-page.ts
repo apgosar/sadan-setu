@@ -32,6 +32,8 @@ const STYLE = `
   .words { margin: 8px 0 14px; font-style: italic; }
   .box { border: 1px solid #d1d5db; border-radius: 6px; padding: 10px 12px; margin-bottom: 12px; }
   .box h3 { margin: 0 0 6px; font-size: 12px; }
+  .pay { display: flex; justify-content: space-between; gap: 16px; line-height: 1.5; break-inside: avoid; }
+  .pay .qr { text-align: center; font-size: 10px; line-height: 1.3; color: #374151; flex-shrink: 0; }
   .note { white-space: pre-wrap; color: #374151; }
   .sign { margin-top: 36px; display: flex; justify-content: space-between; align-items: flex-end; color: #6b7280; }
   .sign strong { color: #1f2937; }

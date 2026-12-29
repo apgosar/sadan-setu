@@ -55,6 +55,19 @@ a real database. Nested relation writes are outside the extension, so they are n
   checks and saves. A reference already recorded is refused unless confirmed. A bounced cheque or a reversed payment
   keeps its receipt number, marked, and stops counting.
 
+- **UPI code**: a bill's PDF and the unit's account show a code for exactly what is owed (`upiLink`, `qrPath`), drawn by
+  the app itself. Its note carries the unit and the bill number, so the bank statement shows who paid.
+- **Reminders** (`PaymentReminder`) go out when a person sends them from Dues, or every morning for a society that
+  turned that on (`/api/cron/daily`). Each is kept, so a unit is not reminded twice within the gap.
+- **The bank statement** (`BankEntry`) is loaded from the bank's Excel or CSV file, each line once. Only an equal amount
+  **and** reference match by themselves; an equal amount near the date, a name or a unit number are suggestions that a
+  person confirms.
+
+## Reports
+
+Every report and register is a `ReportTable` (columns, rows, notes) made by one function in `src/lib/reports/`, listed
+in `REPORTS`. The page, the Excel file and the PDF come from the table, so a new report needs no screen of its own.
+
 ## Records that must not vanish
 
 - A unit with a bill, a payment or a share certificate is never deleted, alone or with its building: `lib/units.ts`
@@ -117,7 +130,16 @@ a real database. Nested relation writes are outside the extension, so they are n
 | Reading a payment photo (Gemini) | `storePaymentProof`, `readPaymentProof`, `suggestUnits` | `src/lib/billing/reading.ts` |
 | Bill and receipt PDFs | `billPdf`, `receiptPdf` | `src/lib/billing/pdf.ts` |
 | Sending bills and receipts on WhatsApp | `sendBill`, `queueRun`, `sendQueued`, `sendReceipt` | `src/lib/billing/send.ts` |
-| Billing screens | `BillingSetup`, `InterestRates`, `BillRuns`, `RunDetail`, `RecordPayment`, `PaymentsList`, `DuesList`, `UnitLedger` | `src/components/billing/` |
+| UPI payment link and QR code | `upiLink`, `upiNote`, `isUpiId`; `qrPath`, `qrSvg` | `src/lib/billing/upi.ts`, `src/lib/billing/qr.ts` |
+| Reminders of unpaid dues | `queueReminders`, `sendReminders`, `runAutomaticReminders` | `src/lib/billing/reminders.ts` |
+| Bank statement: read, match, undo | `parseStatement`, `importStatement`, `autoMatch`, `updateBankEntry` | `src/lib/billing/bank.ts` |
+| Which unit a payment is from | `rankUnits`, `hasUnitNumber` | `src/lib/billing/reading.ts` |
+| Rows of an uploaded Excel or CSV file | `readRows`, `cellText` | `src/lib/sheet.ts` |
+| Reports: the list, dates, loading one | `REPORTS`, `loadReport`, `reportDates` | `src/lib/reports/registry.ts` |
+| A report as Excel or PDF | `reportsToExcel`, `reportPdf`, `tableHtml` | `src/lib/reports/excel.ts`, `src/lib/reports/pdf.ts` |
+| A report on the screen | `ReportTable`, `ReportControls` | `src/components/reports/` |
+| Daily job (called by Cloud Scheduler) | `POST /api/cron/daily` | `src/app/api/cron/daily/route.ts` |
+| Billing screens | `BankEntries`, `UpiQr`, `BillingSetup`, `InterestRates`, `BillRuns`, `RunDetail`, `RecordPayment`, `PaymentsList`, `DuesList`, `UnitLedger` | `src/components/billing/` |
 | Paise on screen | `formatPaise` | `src/lib/format.ts` |
 | A unit's area on a basis (carpet, built-up, agreement) | `AREA_BASES`, `areaOf` | `src/lib/unit-area.ts` |
 | Redevelopment: what each unit gets, the comparison table | `unitOutcome`, `compareOffers`, `comparisonTable`, `unitRows`, `COMPARISON_ROWS` | `src/lib/redev/compare.ts` |
@@ -141,7 +163,6 @@ a real database. Nested relation writes are outside the extension, so they are n
 
 ## Still to come (designed for)
 
-- **Billing, later**: a collection report and Tally export, reminders for overdue dues, members paying online and
-  seeing their own account, delivery status from the Gupshup callback.
+- **Billing, later**: members paying online, delivery status from the Gupshup callback.
 - **Redevelopment, later**: developer and PMC logins with document exchange, versioned offers, and the section 79A
   steps (SGM notices, PMC appointment, tender, consent tracking).

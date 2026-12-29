@@ -52,7 +52,8 @@ export async function findDuplicate(db: SocietyDb, reference: string | null, exc
   })
 }
 
-export async function recordPayment(db: SocietyDb, actor: Actor, input: PaymentInput) {
+/** `bankEntryId`: the line of the bank statement this payment is (lib/billing/bank.ts); both are written together. */
+export async function recordPayment(db: SocietyDb, actor: Actor, input: PaymentInput, bankEntryId?: string) {
   const unit = await db.unit.findUnique({ where: { id: input.unitId }, select: { id: true, unitNumber: true } })
   if (!unit) throw fail('invalid', 'Choose a unit of this society')
   if (input.proofKey && !isOwnProof(actor.societyId, input.proofKey)) throw fail('invalid', 'Take the photo of the payment again')
@@ -68,7 +69,7 @@ export async function recordPayment(db: SocietyDb, actor: Actor, input: PaymentI
 
   const payment = await transaction(db, async (tx) => {
     const n = await nextNumber(tx, actor.societyId, `receipt:${fy}`)
-    return tx.payment.create({
+    const created = await tx.payment.create({
       data: {
         societyId: actor.societyId, unitId: unit.id, amountPaise: input.amount, paidOn, mode: input.mode,
         reference: input.reference, bankName: input.bankName, payerName: input.payerName,
@@ -78,6 +79,11 @@ export async function recordPayment(db: SocietyDb, actor: Actor, input: PaymentI
         receiptNo: formatSerial(`${settings.receiptPrefix}/${fy}`, n, 4, '/'), enteredById: actor.userId,
       },
     })
+    if (bankEntryId) {
+      const { count } = await tx.bankEntry.updateMany({ where: { id: bankEntryId, status: 'UNMATCHED' }, data: { status: 'MATCHED', paymentId: created.id } })
+      if (count === 0) throw fail('conflict', 'This bank entry is already matched. Reload the page')
+    }
+    return created
   })
   await audit({ societyId: actor.societyId, userId: actor.userId, entityType: 'payment', entityId: payment.id, action: 'recorded', newValues: { unit: unit.unitNumber, amountPaise: input.amount, mode: input.mode, reference: input.reference, receiptNo: payment.receiptNo } })
   return payment
@@ -95,7 +101,11 @@ export async function setPaymentStatus(db: SocietyDb, actor: Actor, id: string, 
   if (!payment) throw fail('notFound', 'Payment not found')
   if (payment.status !== 'RECORDED') throw fail('invalid', 'This payment is already marked as bounced or reversed')
   if (input.status === 'BOUNCED' && payment.mode !== 'CHEQUE') throw fail('invalid', 'Only a cheque can bounce. Use Reverse for other payments')
-  const updated = await db.payment.update({ where: { id }, data: { status: input.status, statusDate: dayOf(input.date), statusReason: input.reason } })
+  const updated = await transaction(db, async (tx) => {
+    // Entered by mistake: its line of the bank statement is free to be matched again. A bounced cheque keeps its line
+    if (input.status === 'REVERSED') await tx.bankEntry.updateMany({ where: { paymentId: id }, data: { paymentId: null, status: 'UNMATCHED' } })
+    return tx.payment.update({ where: { id }, data: { status: input.status, statusDate: dayOf(input.date), statusReason: input.reason } })
+  })
   await audit({ societyId: actor.societyId, userId: actor.userId, entityType: 'payment', entityId: id, action: input.status === 'BOUNCED' ? 'bounced' : 'reversed', oldValues: { status: payment.status }, newValues: input })
   return updated
 }

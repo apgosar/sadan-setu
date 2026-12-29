@@ -15,7 +15,7 @@ import { Prisma } from '@prisma/client'
 export const SOCIETY_MODELS = [
   'Building', 'Unit', 'Ownership', 'ShareCertificate', 'ShareTransfer', 'Nomination', 'ChainAgreement',
   'RentAgreement', 'ParkingSlot', 'ParkingAllotment', 'Vehicle', 'Document', 'SocietyMembership',
-  'BillHead', 'BillRun', 'Bill', 'BillLine', 'Payment', 'InterestRate', 'RedevProposal', 'AuditLog',
+  'BillHead', 'BillRun', 'Bill', 'BillLine', 'Payment', 'InterestRate', 'PaymentReminder', 'BankEntry', 'RedevProposal', 'AuditLog',
 ] as const
 
 const SCOPED = new Set<string>(SOCIETY_MODELS)

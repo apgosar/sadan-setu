@@ -10,7 +10,7 @@ export const PUT = route('billing', async ({ db, user, body }) => {
   const data = { ...input, billPrefix: input.billPrefix.toUpperCase(), receiptPrefix: input.receiptPrefix.toUpperCase() }
   const old = await db.society.findUniqueOrThrow({
     where: { id: user.societyId },
-    select: { billingCycle: true, billDueDays: true, interestCapFrom: true, billPrefix: true, receiptPrefix: true, roundBills: true, billNote: true, openingBalanceDate: true },
+    select: { billingCycle: true, billDueDays: true, interestCapFrom: true, billPrefix: true, receiptPrefix: true, roundBills: true, billNote: true, openingBalanceDate: true, autoReminders: true, reminderAfterDays: true, reminderEveryDays: true },
   })
   // Moving the limit's date changes the interest of the days between the two dates
   const [from, to] = [dayOf(old.interestCapFrom), data.interestCapFrom]

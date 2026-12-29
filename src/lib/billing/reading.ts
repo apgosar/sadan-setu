@@ -121,35 +121,50 @@ const words = (s: string) => s.toLowerCase().replace(/[^a-z ]/g, ' ').split(/\s+
 
 export interface UnitSuggestion { unitId: string; reason: string }
 
+/** The names a payment for each unit could come from: owners, tenants and the billing name */
+export const unitNames = (db: SocietyDb) => db.unit.findMany({
+  select: {
+    id: true, unitNumber: true, billingName: true,
+    owners: { where: { toDate: null }, select: { name: true } },
+    rentAgreements: { where: { endedOn: null }, select: { tenantNames: true } },
+  },
+})
+type UnitNames = Awaited<ReturnType<typeof unitNames>>
+
 /**
  * Units that may have made a payment: the payer's name against owners, tenants and billing names, and the amount
- * against what each unit owes. Best first, at most three.
+ * against what each unit owes. Best first, at most three. `text` (a bank statement's line) also counts when it has the
+ * unit's number in it, which is what bills ask members to write.
  */
-export async function suggestUnits(db: SocietyDb, reading: Pick<PaymentReading, 'payerName' | 'amount'>, balances: Map<string, number>): Promise<UnitSuggestion[]> {
-  const payer = new Set(words(reading.payerName ?? ''))
-  const amountPaise = reading.amount ? Math.round(reading.amount * 100) : null
+export function rankUnits(units: UnitNames, reading: { payerName: string | null; amountPaise: number | null; text?: string }, balances: Map<string, number>): UnitSuggestion[] {
+  const payer = new Set(words(reading.payerName ?? reading.text ?? ''))
+  const { amountPaise } = reading
   if (payer.size === 0 && !amountPaise) return []
-  const units = await db.unit.findMany({
-    select: {
-      id: true, billingName: true,
-      owners: { where: { toDate: null }, select: { name: true } },
-      rentAgreements: { where: { endedOn: null }, select: { tenantNames: true } },
-    },
-  })
   const scored = units.map((u) => {
     const names = [u.billingName ?? '', ...u.owners.map((o) => o.name), ...u.rentAgreements.map((r) => r.tenantNames)]
     let best = 0
     let who = ''
     for (const n of names) {
-      const w = words(n)
-      const hits = w.filter((x) => payer.has(x)).length
+      const hits = words(n).filter((x) => payer.has(x)).length
       if (hits > best) { best = hits; who = n }
     }
     const owes = balances.get(u.id) ?? 0
     const amountMatches = !!amountPaise && owes > 0 && owes === amountPaise
-    const score = best * 2 + (amountMatches ? 3 : 0)
-    const reason = [best > 0 ? `name matches ${who}` : '', amountMatches ? 'amount equals the dues' : ''].filter(Boolean).join(', ')
+    const numberInText = !!reading.text && hasUnitNumber(reading.text, u.unitNumber)
+    const score = best * 2 + (amountMatches ? 3 : 0) + (numberInText ? 5 : 0)
+    const reason = [numberInText ? 'has the unit number' : '', best > 0 ? `name matches ${who}` : '', amountMatches ? 'amount equals the dues' : ''].filter(Boolean).join(', ')
     return { unitId: u.id, score, reason }
   })
   return scored.filter((s) => s.score >= 2).sort((a, b) => b.score - a.score).slice(0, 3).map(({ unitId, reason }) => ({ unitId, reason }))
+}
+
+/** "A-101" in "UPI/PATIL/A 101 MAINT": the letters and digits in order, not part of a longer number. A bare number ("4") is too common to count. */
+export function hasUnitNumber(text: string, unitNumber: string): boolean {
+  const parts = unitNumber.toUpperCase().match(/[A-Z]+|\d+/g) ?? []
+  if (!parts.some((p) => /[A-Z]/.test(p)) || !parts.some((p) => /\d/.test(p))) return false
+  return new RegExp(`(?<![A-Z0-9])${parts.join('[^A-Z0-9]{0,2}')}(?![A-Z0-9])`).test(text.toUpperCase())
+}
+
+export async function suggestUnits(db: SocietyDb, reading: Pick<PaymentReading, 'payerName' | 'amount'>, balances: Map<string, number>): Promise<UnitSuggestion[]> {
+  return rankUnits(await unitNames(db), { payerName: reading.payerName, amountPaise: reading.amount ? Math.round(reading.amount * 100) : null }, balances)
 }

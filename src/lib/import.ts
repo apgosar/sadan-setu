@@ -4,6 +4,7 @@ import { transaction, type SocietyDb, type SocietyTx } from '@/lib/db'
 import { fail } from '@/lib/errors'
 import { normalizePhone } from '@/lib/phone'
 import { parseDate } from '@/lib/record-kinds'
+import { cellText } from '@/lib/sheet'
 
 /**
  * Loading a whole society from one Excel sheet: one row per unit, with its owners, share certificate, nominee, tenant,
@@ -71,17 +72,6 @@ const HEADER_KEYS = new Map<string, ColumnKey>(IMPORT_COLUMNS.map((c) => [norm(c
 
 const CATEGORY: Record<string, string> = { flat: 'FLAT', shop: 'SHOP', office: 'OFFICE', garage: 'GARAGE', other: 'OTHER', '': 'FLAT' }
 const OCCUPANCY: Record<string, string> = { owner: 'OWNER_OCCUPIED', self: 'OWNER_OCCUPIED', family: 'OWNER_OCCUPIED', tenant: 'TENANTED', rented: 'TENANTED', vacant: 'VACANT', locked: 'VACANT', '': 'OWNER_OCCUPIED' }
-
-function cellText(v: ExcelJS.CellValue): string {
-  if (v === null || v === undefined) return ''
-  if (v instanceof Date) return v.toISOString().slice(0, 10)
-  if (typeof v === 'object') {
-    if ('result' in v && v.result !== undefined) return cellText(v.result as ExcelJS.CellValue)
-    if ('richText' in v) return v.richText.map((t) => t.text).join('')
-    if ('text' in v) return String(v.text)
-  }
-  return String(v).trim()
-}
 
 /** The rows of the first sheet, by column key. Unknown columns are ignored; the header row can be anywhere in the first 5 rows. */
 export async function readSheet(buffer: Buffer): Promise<{ rowNumber: number; raw: RawRow }[]> {

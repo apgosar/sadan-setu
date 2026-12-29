@@ -16,6 +16,7 @@ type PreviewUnit = BillableUnit & { id: string; label: string }
 interface Settings {
   billingCycle: string; billDueDays: number; interestCapFrom: string
   billPrefix: string; receiptPrefix: string; roundBills: boolean; billNote: string; openingBalanceDate: string
+  autoReminders: boolean; reminderAfterDays: number; reminderEveryDays: number
 }
 
 const rupees = (paise: number | null | undefined) => (paise == null ? '' : String(paise / 100))
@@ -182,6 +183,13 @@ function SettingsForm({ settings }: { settings: Settings }) {
         <TextField label="Receipt number prefix" value={v.receiptPrefix} onChange={(e) => set('receiptPrefix', e.target.value)} hint={`${v.receiptPrefix || 'R'}/26-27/0001`} />
         <div className="form-span-all"><CheckboxField label="Round each charge to whole rupees" checked={v.roundBills} onChange={(e) => set('roundBills', e.target.checked)} /></div>
         <TextareaField label="Note printed on every bill" rows={3} value={v.billNote} onChange={(e) => set('billNote', e.target.value)} wrapperClassName="form-span-all" hint="Payment instructions, office hours, cheque in favour of …" />
+        <div className="form-span-all"><CheckboxField label="Remind units with overdue dues on WhatsApp by itself, every morning" checked={v.autoReminders} onChange={(e) => set('autoReminders', e.target.checked)} hint="You can also send reminders yourself from the Dues page" /></div>
+        {v.autoReminders && (
+          <>
+            <TextField label="First reminder" type="number" min={1} max={90} value={String(v.reminderAfterDays)} onChange={(e) => set('reminderAfterDays', Number(e.target.value))} hint="Days after the due date" />
+            <TextField label="Then again every" type="number" min={7} max={90} value={String(v.reminderEveryDays)} onChange={(e) => set('reminderEveryDays', Number(e.target.value))} hint="Days between two reminders" />
+          </>
+        )}
         <div className="form-span-all flex gap-2 wrap">
           <Button type="submit" variant="primary" loading={saving}>Save settings</Button>
           <ButtonLink href="/setup">Bank and UPI details on the bill</ButtonLink>

@@ -9,6 +9,10 @@
 import { Prisma, PrismaClient } from '@prisma/client'
 import bcrypt from 'bcryptjs'
 import { generateUnits, GeneratorSchema } from '../src/lib/structure'
+import { societyDb } from '../src/lib/db'
+import { createRun, issueRun } from '../src/lib/billing/runs'
+import { PaymentSchema, recordPayment } from '../src/lib/billing/payments'
+import { importStatement } from '../src/lib/billing/bank'
 import { scopedTo } from '../src/lib/tenancy'
 
 if (process.env.NODE_ENV === 'production') throw new Error('The demo seed is for development databases only')
@@ -25,6 +29,37 @@ const PEOPLE = {
 
 const FIRST = ['Ramesh', 'Sunita', 'Anil', 'Kavita', 'Suresh', 'Priya', 'Vijay', 'Neha', 'Mahesh', 'Asha', 'Rajesh', 'Pooja', 'Sanjay', 'Deepa', 'Ajay', 'Smita', 'Nitin', 'Varsha', 'Ganesh', 'Swati', 'Rahul', 'Anjali', 'Sachin', 'Shweta']
 const LAST = ['Patil', 'Deshmukh', 'Joshi', 'Kulkarni', 'Shah', 'Mehta', 'Pawar', 'Jadhav', 'Iyer', 'Nair', 'Gupta', 'Shinde', 'Chavan', 'Bhosale', 'Rao', 'Desai', 'Gokhale', 'Sawant']
+
+/**
+ * Two months of bills with most of them paid, and a bank statement that has the payments, one from a member that is not
+ * recorded yet, and the society's own costs. Uses the app's own functions, so the numbers are what the app would make.
+ */
+async function demoBilling(societyId: string, userId: string, seed: number) {
+  const db = societyDb(societyId)
+  const actor = { societyId, userId }
+  const r = rng(seed)
+  const now = new Date()
+  const month = (back: number, d: number) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - back, d))
+  const slash = (d: Date) => d.toISOString().slice(0, 10).split('-').reverse().join('/')
+  const statement: string[][] = [['Date', 'Narration', 'Chq./Ref.No.', 'Withdrawal Amt.', 'Deposit Amt.']]
+  for (const back of [2, 1]) {
+    const run = await createRun(db, actor, { periodStart: month(back, 1), billDate: month(back, 1), dueDate: month(back, 15) })
+    await issueRun(db, actor, run.id)
+    const bills = await db.bill.findMany({ where: { runId: run.id }, orderBy: { number: 'asc' }, include: { unit: { select: { unitNumber: true } } } })
+    for (const [i, b] of bills.entries()) {
+      if (b.totalDuePaise <= 0 || r() < 0.2) continue
+      const paidOn = month(back, 4 + Math.floor(r() * 20))
+      const mode = (['UPI', 'UPI', 'UPI', 'NEFT', 'CHEQUE', 'CASH'] as const)[Math.floor(r() * 6)]
+      const reference = mode === 'CASH' ? null : mode === 'CHEQUE' ? String(100000 + i + back * 1000) : `${back}${String(Math.floor(r() * 1e10)).padStart(11, '4')}`
+      const amount = b.totalDuePaise / 100
+      if (mode !== 'CASH') statement.push([slash(paidOn), `${mode}/${(b.billedToName ?? '').split(',')[0].toUpperCase()}/${b.unit.unitNumber}`, reference!, '', amount.toFixed(2)])
+      if (back === 1 && i % 9 === 4) continue // on the statement, but not recorded here yet
+      await recordPayment(db, actor, PaymentSchema.parse({ unitId: b.unitId, amount, paidOn, mode, reference, payerName: b.billedToName?.split(',')[0] ?? null, bankName: mode === 'CHEQUE' ? 'Bank of Maharashtra' : null }))
+    }
+    statement.push([slash(month(back, 7)), 'ACH D- ELECTRICITY COMMON METER', '', '18450.00', ''], [slash(month(back, 28)), 'SAVINGS INTEREST', '', '', '1240.00'])
+  }
+  await importStatement(db, actor, Buffer.from(statement.map((row) => row.join(',')).join('\n')))
+}
 
 /** Same demo every time: a small seeded random generator. */
 function rng(seed: number) {
@@ -207,6 +242,7 @@ async function main() {
     members: [{ userId: secretary.id, role: 'CHAIRMAN' }],
     buildings: [{ name: 'Main', totalFloors: 6, unitsPerFloor: 2, configuration: '3BHK', carpetAreaSqft: 1150 }],
   })
+  await demoBilling(shanti.id, treasurer.id, 11)
   await prisma.user.update({ where: { id: secretary.id }, data: { lastSocietyId: shanti.id } })
 
   const units = await prisma.unit.count()

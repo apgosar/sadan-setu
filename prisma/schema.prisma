@@ -120,6 +120,13 @@ model Society {
   openingBalanceDate  DateTime?
   /// Redevelopment comparison: what a sq ft of new area is worth here (to value the extra area offered)
   redevMarketRatePaise Int?
+  // Reminders of unpaid dues on WhatsApp (lib/billing/reminders.ts)
+  /// Send reminders by themselves every morning; off until the society turns it on
+  autoReminders       Boolean   @default(false)
+  /// Days past the due date before the first reminder
+  reminderAfterDays   Int       @default(3)
+  /// Days between two reminders of the same unit
+  reminderEveryDays   Int       @default(15)
   isActive           Boolean   @default(true)
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
@@ -143,6 +150,8 @@ model Society {
   bills           Bill[]
   billLines       BillLine[]
   payments        Payment[]
+  paymentReminders PaymentReminder[]
+  bankEntries     BankEntry[]
   redevProposals  RedevProposal[]
   auditLogs       AuditLog[]
 
@@ -209,6 +218,7 @@ model Unit {
   documents       Document[]
   bills           Bill[]
   payments        Payment[]
+  reminders       PaymentReminder[]
 
   @@unique([buildingId, unitNumber])
   @@index([societyId])
@@ -650,12 +660,63 @@ model Payment {
 
   society Society @relation(fields: [societyId], references: [id], onDelete: Cascade)
   unit    Unit    @relation(fields: [unitId], references: [id], onDelete: NoAction)
+  bankEntry BankEntry?
 
   @@unique([societyId, receiptNo])
   @@index([societyId, paidOn])
   @@index([unitId])
   @@index([societyId, reference])
   @@map("payments")
+}
+
+/// A reminder of unpaid dues sent (or tried) on WhatsApp
+model PaymentReminder {
+  id          String    @id @default(cuid())
+  societyId   String
+  unitId      String
+  /// What was owed when it was made
+  amountPaise Int
+  mobile      String?
+  /// QUEUED | SENT | SIMULATED | FAILED | NO_MOBILE
+  status      String    @default("QUEUED")
+  /// Sent by the daily job, not by a person
+  automatic   Boolean   @default(false)
+  sentAt      DateTime?
+  createdById String?
+  createdAt   DateTime  @default(now())
+
+  society Society @relation(fields: [societyId], references: [id], onDelete: Cascade)
+  unit    Unit    @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@index([societyId, status])
+  @@index([unitId, createdAt])
+  @@map("payment_reminders")
+}
+
+/// One line of the society's bank statement, loaded from the bank's Excel or CSV file
+model BankEntry {
+  id          String   @id @default(cuid())
+  societyId   String
+  entryDate   DateTime
+  narration   String
+  reference   String?
+  /// Money in is positive, money out negative. BigInt: one entry can be above ₹2 crore
+  amountPaise BigInt
+  /// Made from the date, amount, text and position, so loading the same statement twice adds nothing
+  fingerprint String
+  /// UNMATCHED | MATCHED | IGNORED
+  status      String   @default("UNMATCHED")
+  paymentId   String?  @unique
+  note        String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  society Society  @relation(fields: [societyId], references: [id], onDelete: Cascade)
+  payment Payment? @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+
+  @@unique([societyId, fingerprint])
+  @@index([societyId, status, entryDate])
+  @@map("bank_entries")
 }
 
 // ─────────────────────────────────────────────

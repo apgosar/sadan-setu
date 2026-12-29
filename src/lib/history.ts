@@ -15,7 +15,7 @@ import { categoryLabel, documentKindLabel, humanize, occupancyLabel, paymentMode
 export const HISTORY_GROUPS = [
   { value: 'ALL', label: 'Everything', types: [] },
   { value: 'UNITS', label: 'Units and records', types: ['unit', 'building', 'parkingSlot', 'document', 'import', ...Object.keys(RECORD_KINDS)] },
-  { value: 'BILLING', label: 'Billing and payments', types: ['billRun', 'bill', 'payment', 'billHead', 'interestRate'] },
+  { value: 'BILLING', label: 'Billing and payments', types: ['billRun', 'bill', 'payment', 'billHead', 'interestRate', 'reminder', 'bankEntry'] },
   { value: 'SOCIETY', label: 'Society and office bearers', types: ['society', 'officeBearer'] },
   { value: 'REDEVELOPMENT', label: 'Redevelopment', types: ['redevProposal', 'redevComparison'] },
 ] as const satisfies readonly { value: string; label: string; types: readonly string[] }[]
@@ -25,6 +25,7 @@ export const historyGroup = (v: string | null | undefined) => HISTORY_GROUPS.fin
 const THINGS: Record<string, string> = {
   unit: 'Unit', building: 'Building', parkingSlot: 'Parking slot', document: 'Document', import: 'Excel file', billRun: 'Bills', bill: 'Bill',
   payment: 'Payment', billHead: 'Bill head', interestRate: 'Interest rate', society: 'Society', officeBearer: 'Office bearer',
+  reminder: 'Payment reminder', bankEntry: 'Bank entry',
   redevProposal: 'Redevelopment proposal', redevComparison: 'Redevelopment comparison',
 }
 const ACTIONS: Record<string, string> = { created: 'added', updated: 'changed', recalculated: 'worked out again' }
@@ -43,7 +44,7 @@ const LABELS: Record<string, string> = {
   occupancy: 'Who lives here', openingBalancePaise: 'Dues brought forward', openingBalance: 'Dues brought forward', billingName: 'Bills in the name of', billingMobile: 'Bills sent to',
   pan: 'PAN', gstin: 'GSTIN', upiId: 'UPI ID', bankIfsc: 'IFSC', ratePaise: 'Rate a month', areaBasis: 'On which area', rates: 'Rates a month', purpose: 'What it is for', method: 'Worked out',
   billDueDays: 'Days to pay', billingCycle: 'Bills are made', interestCapFrom: '12% interest limit starts on', openingBalanceDate: 'Old dues owed from', roundBills: 'Round to whole rupees',
-  billNote: 'Note on bills', fromDate: 'From', ratePercent: 'Interest a year (%)', isActive: 'In use', receiptNo: 'Receipt', paidOn: 'Paid on', onlyTenanted: 'Only units given on rent',
+  billNote: 'Note on bills', fromDate: 'From', ratePercent: 'Interest a year (%)', isActive: 'In use', receiptNo: 'Receipt', paidOn: 'Paid on', autoReminders: 'Reminders sent by themselves', reminderAfterDays: 'First reminder (days after the due date)', reminderEveryDays: 'Days between reminders', onlyTenanted: 'Only units given on rent',
 }
 const NAMED: Record<string, (v: string) => string> = {
   occupancy: occupancyLabel, category: categoryLabel, mode: paymentModeLabel, reason: transferReasonLabel, method: headMethodLabel,

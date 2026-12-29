@@ -8,6 +8,8 @@ import { floorLabel } from '@/lib/structure'
 import { unitHealth } from '@/lib/unit-health'
 import { KEPT_RECORDS } from '@/lib/units'
 import { billingSettings, unitAccount } from '@/lib/billing/accounts'
+import { qrPath } from '@/lib/billing/qr'
+import { upiLink, upiNote } from '@/lib/billing/upi'
 import UnitRecord from './UnitRecord'
 
 export default async function UnitPage({ params }: { params: Promise<{ id: string }> }) {
@@ -35,7 +37,9 @@ export default async function UnitPage({ params }: { params: Promise<{ id: strin
     db.unit.count({ where: { id, ...KEPT_RECORDS } }),
   ])
   const health = unitHealth({ ...unit, account })
+  const upi = upiLink({ upiId: society.upiId, name: society.bankAccountName || society.name, amountPaise: account.balancePaise, note: upiNote(unit.unitNumber) })
   const ledger = {
+    upi: upi ? { link: upi, ...qrPath(upi) } : null,
     balancePaise: account.balancePaise, overduePaise: account.overduePaise, daysOverdue: account.daysOverdue,
     unbilledInterestPaise: account.unbilledInterestPaise,
     entries: account.entries.map((e) => ({ ...e, date: e.date.toISOString() })).reverse(),

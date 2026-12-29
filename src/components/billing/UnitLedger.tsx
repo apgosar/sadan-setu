@@ -1,10 +1,14 @@
 'use client'
 
-import { Plus } from 'lucide-react'
-import { ButtonLink, Card, CardHeader, EmptyRow, StatCard, Table, Td, cn } from '@/components/ui'
+import { Plus, QrCode } from 'lucide-react'
+import { useState } from 'react'
+import UpiQr, { type UpiCode } from './UpiQr'
+import { Button, ButtonLink, Card, CardHeader, EmptyRow, StatCard, Table, Td, cn } from '@/components/ui'
 import { formatDate, formatPaise } from '@/lib/format'
 
 export interface LedgerView {
+  /** The UPI code for what the unit owes; null when it owes nothing or the society has no UPI ID */
+  upi: UpiCode | null
   balancePaise: number
   overduePaise: number
   daysOverdue: number
@@ -15,6 +19,7 @@ export interface LedgerView {
 
 /** A unit's account with the society: bills and payments with the running balance, newest first. */
 export default function UnitLedger({ unitId, ledger, canBill }: { unitId: string; ledger: LedgerView; canBill: boolean }) {
+  const [qr, setQr] = useState(false)
   const link = (e: LedgerView['entries'][number]) =>
     e.kind === 'BILL' && e.id ? `/api/bills/${e.id}/pdf` : e.kind === 'PAYMENT' && e.id ? `/api/payments/${e.id}/receipt` : null
 
@@ -27,7 +32,12 @@ export default function UnitLedger({ unitId, ledger, canBill }: { unitId: string
       </div>
       <Card flush>
         <div className="card-intro">
-          <CardHeader title="Account" actions={canBill ? <ButtonLink size="sm" variant="primary" href={`/payments/new?unit=${unitId}`}><Plus /> Record payment</ButtonLink> : undefined} />
+          <CardHeader title="Account" actions={(
+            <>
+              {ledger.upi && <Button size="sm" onClick={() => setQr(true)}><QrCode /> UPI code</Button>}
+              {canBill && <ButtonLink size="sm" variant="primary" href={`/payments/new?unit=${unitId}`}><Plus /> Record payment</ButtonLink>}
+            </>
+          )} />
         </div>
         <Table stack>
           <thead><tr><th>Date</th><th>Particulars</th><th className="text-right">Billed</th><th className="text-right">Paid</th><th className="text-right">Balance</th></tr></thead>
@@ -48,6 +58,7 @@ export default function UnitLedger({ unitId, ledger, canBill }: { unitId: string
           </tbody>
         </Table>
       </Card>
+      {qr && ledger.upi && <UpiQr code={ledger.upi} amountPaise={ledger.balancePaise} onClose={() => setQr(false)} />}
     </>
   )
 }

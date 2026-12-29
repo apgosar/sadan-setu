@@ -11,6 +11,9 @@ export const BillingSettingsSchema = z.object({
   receiptPrefix: z.string().trim().min(1, 'Enter the receipt number prefix').max(10, 'Keep the prefix to 10 characters').regex(/^[A-Za-z0-9-]+$/, 'Use letters, numbers and - in the prefix'),
   roundBills: z.boolean(),
   billNote: z.string().trim().max(600, 'Keep the note to 600 characters').nullable().optional().transform((v) => v || null),
+  autoReminders: z.boolean(),
+  reminderAfterDays: z.coerce.number({ message: 'Enter the days before the first reminder' }).int('Enter whole days').min(1, 'Wait at least 1 day after the due date').max(90, 'Send the first reminder within 90 days'),
+  reminderEveryDays: z.coerce.number({ message: 'Enter the days between reminders' }).int('Enter whole days').min(7, 'Leave at least 7 days between reminders').max(90, 'Remind at least every 90 days'),
   openingBalanceDate: z.union([z.literal(''), z.null(), z.coerce.date()]).optional().transform((v) => (v ? v : null)),
 }).refine((s) => s.billPrefix.toUpperCase() !== s.receiptPrefix.toUpperCase(), { message: 'Bills and receipts need different prefixes', path: ['receiptPrefix'] })
 export type BillingSettingsInput = z.infer<typeof BillingSettingsSchema>
