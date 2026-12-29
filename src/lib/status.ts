@@ -102,6 +102,11 @@ export const DOCUMENT_KINDS = [
   { value: 'PARKING_LETTER', label: 'Parking allotment letter' },
   { value: 'REDEV_OFFER', label: 'Developer\'s offer' },
   { value: 'REDEV_DRAWINGS', label: 'Plans and drawings' },
+  { value: 'MEETING_NOTICE', label: 'Meeting notice' },
+  { value: 'MEETING_MINUTES', label: 'Signed minutes' },
+  { value: 'ATTENDANCE', label: 'Attendance sheet' },
+  { value: 'LETTER_COPY', label: 'Signed copy of a letter' },
+  { value: 'FILING_PROOF', label: 'Proof of filing' },
   { value: 'OTHER', label: 'Other' },
 ] as const
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number]['value']
@@ -154,6 +159,35 @@ export const BANK_STATUS: Record<string, StatusStyle> = {
   UNMATCHED: { label: 'To match', badge: 'badge-warning' },
   MATCHED: { label: 'Matched', badge: 'badge-success' },
   IGNORED: { label: 'Set aside', badge: 'badge-muted' },
+}
+
+// ── The society's office ──────────────────────────────────────────────────────
+
+export const DEADLINE_STATUS: Record<string, StatusStyle> = {
+  OVERDUE: { label: 'Overdue', badge: 'badge-danger' },
+  SOON: { label: 'Due soon', badge: 'badge-warning' },
+  LATER: { label: 'Later', badge: 'badge-info' },
+  DONE: { label: 'Done', badge: 'badge-success' },
+}
+
+export const LETTER_STATUS: Record<string, StatusStyle> = {
+  DRAFT: { label: 'Draft', badge: 'badge-warning' },
+  ISSUED: { label: 'Issued', badge: 'badge-success' },
+  CANCELLED: { label: 'Cancelled', badge: 'badge-muted' },
+}
+
+export const MEETING_STATUS: Record<string, StatusStyle> = {
+  PLANNED: { label: 'Planned', badge: 'badge-info' },
+  HELD: { label: 'Held', badge: 'badge-success' },
+  ADJOURNED: { label: 'Adjourned', badge: 'badge-warning' },
+  CANCELLED: { label: 'Cancelled', badge: 'badge-muted' },
+}
+
+export const RESOLUTION_RESULT: Record<string, StatusStyle> = {
+  PASSED: { label: 'Passed', badge: 'badge-success' },
+  REJECTED: { label: 'Not passed', badge: 'badge-danger' },
+  DEFERRED: { label: 'Put off', badge: 'badge-warning' },
+  NOTED: { label: 'Noted', badge: 'badge-info' },
 }
 
 // ── Redevelopment ─────────────────────────────────────────────────────────────

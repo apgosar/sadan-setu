@@ -6,6 +6,7 @@ import { parseDate } from '@/lib/record-kinds'
 import type { SocietyRow } from '@/lib/pdf/society-page'
 import { dayOf, utcDay } from '@/lib/billing/periods'
 import { DUES_REPORTS } from './dues'
+import { REGISTER_REPORTS } from './registers'
 import type { ReportTable } from './table'
 
 /**
@@ -24,7 +25,7 @@ export interface ReportDef {
   load: (ctx: ReportContext) => Promise<Omit<ReportTable, 'title' | 'period'> & { title?: string; period?: string }>
 }
 
-export const REPORTS: readonly ReportDef[] = [...DUES_REPORTS]
+export const REPORTS: readonly ReportDef[] = [...DUES_REPORTS, ...REGISTER_REPORTS]
 
 export const reportDef = (key: string) => REPORTS.find((r) => r.key === key)
 export const reportsFor = (role: unknown) => REPORTS.filter((r) => can(role, r.permission))

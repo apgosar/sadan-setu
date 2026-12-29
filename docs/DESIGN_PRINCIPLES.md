@@ -68,6 +68,18 @@ a real database. Nested relation writes are outside the extension, so they are n
 Every report and register is a `ReportTable` (columns, rows, notes) made by one function in `src/lib/reports/`, listed
 in `REPORTS`. The page, the Excel file and the PDF come from the table, so a new report needs no screen of its own.
 
+## The office: deadlines, letters, meetings
+
+- **Deadlines** start from the standard list (`STANDARD_DEADLINES`), which the society picks from and can change. Doing a
+  repeating one adds the next from its due date, not from the day it was done. Done ones stay as the record.
+- **Letters** are a template filled in from the unit's records, a draft anyone in the office can change, and then an
+  issued letter with a number (`L/26-27/0001`) that never changes; it can only be cancelled. A letter with a blank
+  (`_____`) left in it cannot be issued, nor a no-dues certificate for a unit that owes.
+- **Meetings**: notice periods and quorums are in one place (`meeting-rules.ts`). They warn; only holding a meeting
+  without its quorum is refused, and then the meeting is adjourned with its agenda. Bye-laws can ask for more.
+- **Registers** (members, shares, transfers, nominations, tenants, parking, vehicles, resolutions, letters) are reports
+  made from the records, so there is no second book to keep.
+
 ## Records that must not vanish
 
 - A unit with a bill, a payment or a share certificate is never deleted, alone or with its building: `lib/units.ts`
@@ -139,6 +151,15 @@ in `REPORTS`. The page, the Excel file and the PDF come from the table, so a new
 | A report as Excel or PDF | `reportsToExcel`, `reportPdf`, `tableHtml` | `src/lib/reports/excel.ts`, `src/lib/reports/pdf.ts` |
 | A report on the screen | `ReportTable`, `ReportControls` | `src/components/reports/` |
 | Daily job (called by Cloud Scheduler) | `POST /api/cron/daily` | `src/app/api/cron/daily/route.ts` |
+| Registers | `REGISTER_REPORTS` | `src/lib/reports/registers.ts` |
+| A unit's statement of account | `statementTable`, `statementPdf` | `src/lib/reports/statement.ts` |
+| Deadlines, and the standard list | `createDeadline`, `actOnDeadline`, `deadlineStatus`, `STANDARD_DEADLINES` | `src/lib/office/deadlines.ts`, `standard-deadlines.ts` |
+| Letters and their wording | `createLetter`, `actOnLetter`, `letterPdf`; `LETTER_KINDS` | `src/lib/office/letters.ts`, `letter-templates.ts` |
+| Meetings: notice, quorum, agenda, papers | `meetingWarnings`, `quorumNeeded`; `actOnMeeting`; `meetingPdf` | `src/lib/office/meeting-rules.ts`, `meetings.ts`, `meeting-pdf.ts` |
+| A small form in a dialog, from a list of fields | `FormModal` | `src/components/forms/FormModal.tsx` |
+| Checking form input (blank = not given, dates, rupees) | `needed`, `optText`, `neededDay`, `neededMoney` ... | `src/lib/fields.ts` |
+| Papers of a proposal, meeting, letter ... | `ATTACHABLE`, `saveAttachedDocument`; `AttachedDocuments` | `src/lib/documents.ts`, `src/components/records/AttachedDocuments.tsx` |
+| Sending back a PDF or Excel file | `fileResponse` | `src/lib/pdf/file-response.ts` |
 | Billing screens | `BankEntries`, `UpiQr`, `BillingSetup`, `InterestRates`, `BillRuns`, `RunDetail`, `RecordPayment`, `PaymentsList`, `DuesList`, `UnitLedger` | `src/components/billing/` |
 | Paise on screen | `formatPaise` | `src/lib/format.ts` |
 | A unit's area on a basis (carpet, built-up, agreement) | `AREA_BASES`, `areaOf` | `src/lib/unit-area.ts` |

@@ -1,10 +1,11 @@
-import { Building2, CalendarX, CircleAlert, FileBadge, Home, IndianRupee, ParkingSquare, Users, Wallet } from 'lucide-react'
+import { Building2, CalendarClock, CalendarX, CircleAlert, FileBadge, Home, IndianRupee, ParkingSquare, Users, Wallet } from 'lucide-react'
 import TopNav from '@/components/layout/TopNav'
 import { ButtonLink, Card, EmptyState, PageHeader, StatCard } from '@/components/ui'
 import { pageContext } from '@/lib/context'
 import { can } from '@/lib/authz'
 import { loadBuildings } from '@/lib/building-view'
-import { formatPaise, formatRupeesCompact } from '@/lib/format'
+import { deadlineSummary } from '@/lib/office/deadlines'
+import { formatDate, formatPaise, formatRupeesCompact } from '@/lib/format'
 import { utcDay } from '@/lib/billing/periods'
 import { ROLE_LABELS } from '@/lib/roles'
 import { unitFilter } from '@/lib/unit-filters'
@@ -12,12 +13,13 @@ import { unitFilter } from '@/lib/unit-filters'
 export default async function DashboardPage() {
   const { db, role, society, user } = await pageContext()
   const now = new Date()
-  const [buildings, slotCount, allottedCount, vehicleCount, collected] = await Promise.all([
+  const [buildings, slotCount, allottedCount, vehicleCount, collected, deadlines] = await Promise.all([
     loadBuildings(db, society.id),
     db.parkingSlot.count(),
     db.parkingAllotment.count({ where: { toDate: null } }),
     db.vehicle.count({ where: { isActive: true } }),
     db.payment.aggregate({ where: { status: 'RECORDED', paidOn: { gte: utcDay(now.getUTCFullYear(), now.getUTCMonth()) } }, _sum: { amountPaise: true }, _count: { _all: true } }),
+    deadlineSummary(db),
   ])
   const units = buildings.flatMap((b) => b.units)
   // Each card counts with the same test as the list it opens, so the number on the card is the number of rows you get
@@ -60,6 +62,8 @@ export default async function DashboardPage() {
               tone={noCertificate > 0 ? 'warning' : undefined} note={noCertificate > 0 ? `${noCertificate} not recorded` : 'all recorded'} />
             <StatCard href="/units?show=TO_CHECK" label="Units to check" value={toCheck} icon={<CircleAlert />}
               tone={toCheck > 0 ? 'warning' : undefined} note={toCheck > 0 ? 'records incomplete' : 'all records complete'} />
+            <StatCard href="/deadlines" label="Deadlines" value={deadlines.overdue + deadlines.soon} icon={<CalendarClock />} tone={deadlines.overdue > 0 ? 'warning' : undefined}
+              note={deadlines.overdue > 0 ? `${deadlines.overdue} overdue` : deadlines.next ? `next: ${deadlines.next.title}, ${formatDate(deadlines.next.dueDate)}` : 'none on the list'} />
             <StatCard href="/parking" label="Parking" value={`${allottedCount}/${slotCount}`} icon={<ParkingSquare />} note={`slots allotted · ${plural(vehicleCount, 'vehicle')}`} />
             <StatCard href="/dues" label="Dues outstanding" value={formatRupeesCompact(dues / 100)} exact={formatPaise(dues)} icon={<IndianRupee />} note={owing === 1 ? '1 unit owes' : `${owing} units owe`} />
             <StatCard href="/payments" label="Collected this month" value={formatRupeesCompact((collected._sum.amountPaise ?? 0) / 100)} exact={formatPaise(collected._sum.amountPaise ?? 0)} icon={<Wallet />} note={plural(collected._count._all, 'payment')} />

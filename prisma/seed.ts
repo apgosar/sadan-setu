@@ -12,6 +12,10 @@ import { generateUnits, GeneratorSchema } from '../src/lib/structure'
 import { societyDb } from '../src/lib/db'
 import { createRun, issueRun } from '../src/lib/billing/runs'
 import { PaymentSchema, recordPayment } from '../src/lib/billing/payments'
+import { addStandardDeadlines } from '../src/lib/office/deadlines'
+import { addMonths, nextOn, STANDARD_DEADLINES } from '../src/lib/office/standard-deadlines'
+import { actOnLetter, createLetter } from '../src/lib/office/letters'
+import { actOnMeeting, createMeeting, updateItem } from '../src/lib/office/meetings'
 import { importStatement } from '../src/lib/billing/bank'
 import { scopedTo } from '../src/lib/tenancy'
 
@@ -59,6 +63,25 @@ async function demoBilling(societyId: string, userId: string, seed: number) {
     statement.push([slash(month(back, 7)), 'ACH D- ELECTRICITY COMMON METER', '', '18450.00', ''], [slash(month(back, 28)), 'SAVINGS INTEREST', '', '', '1240.00'])
   }
   await importStatement(db, actor, Buffer.from(statement.map((row) => row.join(',')).join('\n')))
+}
+
+/** Deadlines, meetings and letters, as an office would have them half way through the year. */
+async function demoOffice(societyId: string, userId: string) {
+  const db = societyDb(societyId)
+  const actor = { societyId, userId }
+  const today = new Date(new Date().toISOString().slice(0, 10))
+  await addStandardDeadlines(db, actor, STANDARD_DEADLINES.map((s, i) => ({ key: s.key, dueDate: s.on ? nextOn(s.on, today) : addMonths(today, i - 9) })))
+  const place = { startTime: '18:30', venue: 'Society hall, ground floor', membersTotal: null, title: null }
+  const held = await createMeeting(db, actor, { ...place, kind: 'AGM', meetingDate: addMonths(today, -3), noticeDate: addMonths(today, -4), standardAgenda: true })
+  for (const [i, item] of (await db.meetingItem.findMany({ where: { meetingId: held.id }, orderBy: { sequence: 'asc' } })).entries()) {
+    await updateItem(db, actor, item.id, { title: item.title, details: null, resolution: i === 0 ? 'The minutes were read and confirmed.' : i === 3 ? 'Resolved that M/s Kulkarni & Associates be appointed statutory auditor for the coming year.' : 'Resolved as proposed.', proposedBy: 'Asha Pawar', secondedBy: 'Vijay Joshi', votesFor: 31, votesAgainst: 0, result: i === 0 ? 'NOTED' : 'PASSED' })
+  }
+  await actOnMeeting(db, actor, held.id, { action: 'held', membersPresent: 31, chairedBy: 'Rajesh Bhosale', minutes: null })
+  await createMeeting(db, actor, { ...place, kind: 'COMMITTEE', meetingDate: addMonths(today, 1), noticeDate: null, standardAgenda: true })
+  const unit = await db.unit.findFirstOrThrow({ where: { occupancy: 'OWNER_OCCUPIED' }, orderBy: { unitNumber: 'asc' } })
+  const residence = await createLetter(db, actor, { kind: 'RESIDENCE', unitId: unit.id })
+  await actOnLetter(db, actor, residence.id, { action: 'issue' })
+  await createLetter(db, actor, { kind: 'RENOVATION', unitId: unit.id })
 }
 
 /** Same demo every time: a small seeded random generator. */
@@ -243,6 +266,7 @@ async function main() {
     buildings: [{ name: 'Main', totalFloors: 6, unitsPerFloor: 2, configuration: '3BHK', carpetAreaSqft: 1150 }],
   })
   await demoBilling(shanti.id, treasurer.id, 11)
+  await demoOffice(shanti.id, secretary.id)
   await prisma.user.update({ where: { id: secretary.id }, data: { lastSocietyId: shanti.id } })
 
   const units = await prisma.unit.count()

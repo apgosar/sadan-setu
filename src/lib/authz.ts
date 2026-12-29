@@ -16,6 +16,8 @@ export const PERMISSIONS = {
   billing: ['PLATFORM', 'CHAIRMAN', 'SECRETARY', 'TREASURER'],
   /** Redevelopment proposals: add and change them, the market rate, send the comparison to the committee. */
   redevelopment: ['PLATFORM', 'CHAIRMAN', 'SECRETARY', 'COMMITTEE'],
+  /** The society's office: meetings, letters and the deadline list. */
+  office: ['PLATFORM', 'CHAIRMAN', 'SECRETARY', 'TREASURER', 'COMMITTEE', 'OFFICE_STAFF'],
   /** The change history: who changed what. */
   history: ['PLATFORM', 'CHAIRMAN', 'SECRETARY', 'TREASURER', 'AUDITOR'],
   /** Society details, buildings and units, office bearers, imports. */

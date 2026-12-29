@@ -1,6 +1,6 @@
 'use client'
 
-import { Plus, QrCode } from 'lucide-react'
+import { FileText, Plus, QrCode } from 'lucide-react'
 import { useState } from 'react'
 import UpiQr, { type UpiCode } from './UpiQr'
 import { Button, ButtonLink, Card, CardHeader, EmptyRow, StatCard, Table, Td, cn } from '@/components/ui'
@@ -34,6 +34,7 @@ export default function UnitLedger({ unitId, ledger, canBill }: { unitId: string
         <div className="card-intro">
           <CardHeader title="Account" actions={(
             <>
+              <ButtonLink size="sm" href={`/api/units/${unitId}/statement`} target="_blank" rel="noreferrer"><FileText /> Statement</ButtonLink>
               {ledger.upi && <Button size="sm" onClick={() => setQr(true)}><QrCode /> UPI code</Button>}
               {canBill && <ButtonLink size="sm" variant="primary" href={`/payments/new?unit=${unitId}`}><Plus /> Record payment</ButtonLink>}
             </>

@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowLeft, ArrowRightLeft, Ban, Pencil, Trash2, Undo2 } from 'lucide-react'
+import { ArrowLeft, ArrowRightLeft, Ban, Mail, Pencil, Trash2, Undo2 } from 'lucide-react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 import { Alert, Badge, Button, ButtonLink, Card, CardHeader, PageHeader, StatusBadge, Tabs, useConfirm, useToast } from '@/components/ui'
@@ -112,6 +112,7 @@ export default function UnitRecord({ unit, health, ledger, canBill, buildings, s
         actions={
           <>
             <ButtonLink href="/buildings"><ArrowLeft /> Building View</ButtonLink>
+            {canEdit && <ButtonLink href={`/letters?unit=${unit.id}`}><Mail /> Write letter</ButtonLink>}
             {canEdit && <Button variant="primary" onClick={() => setEditing(true)}><Pencil /> Edit unit</Button>}
           </>
         }

@@ -1,4 +1,5 @@
 import { route, fail } from '@/lib/route'
+import { fileResponse } from '@/lib/pdf/file-response'
 import { loadReport } from '@/lib/reports/registry'
 import { reportsToExcel } from '@/lib/reports/excel'
 import { reportPdf } from '@/lib/reports/pdf'
@@ -14,10 +15,5 @@ export const GET = route<{ report: string }>('view', async ({ req, db, user, par
   const { table } = await loadReport(params.report, user.role, { db, society }, { from: q.get('from'), to: q.get('to') })
   const pdf = q.get('format') === 'pdf'
   const file = pdf ? await reportPdf(society, table) : await reportsToExcel(society.name, [table])
-  return new Response(new Uint8Array(file), {
-    headers: {
-      'Content-Type': pdf ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      'Content-Disposition': `${pdf ? 'inline' : 'attachment'}; filename="${reportFileName(`${society.code}-${table.title}`, pdf ? 'pdf' : 'xlsx')}"`, 'Cache-Control': 'private, no-store',
-    },
-  })
+  return fileResponse(file, reportFileName(`${society.code}-${table.title}`, pdf ? 'pdf' : 'xlsx'))
 })

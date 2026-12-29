@@ -16,6 +16,7 @@ export const HISTORY_GROUPS = [
   { value: 'ALL', label: 'Everything', types: [] },
   { value: 'UNITS', label: 'Units and records', types: ['unit', 'building', 'parkingSlot', 'document', 'import', ...Object.keys(RECORD_KINDS)] },
   { value: 'BILLING', label: 'Billing and payments', types: ['billRun', 'bill', 'payment', 'billHead', 'interestRate', 'reminder', 'bankEntry'] },
+  { value: 'OFFICE', label: 'Meetings, letters and deadlines', types: ['meeting', 'meetingItem', 'letter', 'deadline'] },
   { value: 'SOCIETY', label: 'Society and office bearers', types: ['society', 'officeBearer'] },
   { value: 'REDEVELOPMENT', label: 'Redevelopment', types: ['redevProposal', 'redevComparison'] },
 ] as const satisfies readonly { value: string; label: string; types: readonly string[] }[]
@@ -26,6 +27,7 @@ const THINGS: Record<string, string> = {
   unit: 'Unit', building: 'Building', parkingSlot: 'Parking slot', document: 'Document', import: 'Excel file', billRun: 'Bills', bill: 'Bill',
   payment: 'Payment', billHead: 'Bill head', interestRate: 'Interest rate', society: 'Society', officeBearer: 'Office bearer',
   reminder: 'Payment reminder', bankEntry: 'Bank entry',
+  meeting: 'Meeting', meetingItem: 'Agenda item', letter: 'Letter', deadline: 'Deadline',
   redevProposal: 'Redevelopment proposal', redevComparison: 'Redevelopment comparison',
 }
 const ACTIONS: Record<string, string> = { created: 'added', updated: 'changed', recalculated: 'worked out again' }
@@ -40,6 +42,7 @@ const kindOf = (type: string) => (type in RECORD_KINDS ? RECORD_KINDS[type as Re
 /** Ids and bookkeeping that mean nothing to a reader */
 const HIDDEN = /^(id|sequence|hasCopy|createdAt|updatedAt|entityType|proposals|reading)$|Id$|Ids$|Key$/
 const LABELS: Record<string, string> = {
+  toName: 'To', repeatMonths: 'Repeats after (months)', remindDays: 'Shown as due soon (days before)', doneOn: 'Done on', doneNote: 'Note', basis: 'Rule', membersTotal: 'Members entitled to attend', membersPresent: 'Members present', votesFor: 'Votes for', votesAgainst: 'Votes against',
   unitNumber: 'Unit number', floorNumber: 'Floor', carpetAreaSqft: 'Carpet area (sq ft)', builtupAreaSqft: 'Built-up area (sq ft)', agreementAreaSqft: 'Area as per agreement (sq ft)',
   occupancy: 'Who lives here', openingBalancePaise: 'Dues brought forward', openingBalance: 'Dues brought forward', billingName: 'Bills in the name of', billingMobile: 'Bills sent to',
   pan: 'PAN', gstin: 'GSTIN', upiId: 'UPI ID', bankIfsc: 'IFSC', ratePaise: 'Rate a month', areaBasis: 'On which area', rates: 'Rates a month', purpose: 'What it is for', method: 'Worked out',

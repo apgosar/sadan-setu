@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client'
 import { z } from 'zod'
 import { audit } from '@/lib/audit'
 import type { SocietyDb } from '@/lib/db'
+import { refuseIfPapers } from '@/lib/documents'
 import { fail } from '@/lib/errors'
 import { toPaise } from '@/lib/money'
 import { normalizePhone, PHONE_ERROR } from '@/lib/phone'
@@ -97,8 +98,7 @@ export async function updateProposal(db: SocietyDb, actor: Actor, id: string, p:
 export async function deleteProposal(db: SocietyDb, actor: Actor, id: string) {
   const old = await db.redevProposal.findUnique({ where: { id }, select: { developerName: true } })
   if (!old) throw fail('notFound', 'Proposal not found')
-  const docs = await db.document.count({ where: { entityType: 'proposal', entityId: id } })
-  if (docs > 0) throw fail('conflict', 'Remove the proposal\'s documents first')
+  await refuseIfPapers(db, 'proposal', id)
   await db.redevProposal.delete({ where: { id } })
   await audit({ societyId: actor.societyId, userId: actor.userId, entityType: 'redevProposal', entityId: id, action: 'deleted', oldValues: old })
 }

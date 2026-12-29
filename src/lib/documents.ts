@@ -1,5 +1,6 @@
 import crypto from 'crypto'
 import { audit } from '@/lib/audit'
+import type { Permission } from '@/lib/authz'
 import type { SocietyDb } from '@/lib/db'
 import { fail } from '@/lib/errors'
 import { isRecordKind, RECORD_KINDS } from '@/lib/record-kinds'
@@ -84,14 +85,36 @@ async function attachTarget(db: SocietyDb, unitId: string, entityType: string, e
   return { entityType, entityId }
 }
 
-/** A redevelopment proposal's papers (the developer's offer letter, drawings ...): not on any unit. */
-export async function saveProposalDocument(db: SocietyDb, actor: { societyId: string; userId: string }, proposalId: string, form: FormData) {
-  const proposal = await db.redevProposal.findUnique({ where: { id: proposalId }, select: { id: true } })
-  if (!proposal) throw fail('notFound', 'Proposal not found')
+/**
+ * Things other than a unit's records that papers are attached to: who may add and remove them, where the files go, and
+ * whether the thing exists in this society.
+ */
+export const ATTACHABLE = {
+  proposal: { permission: 'redevelopment', folder: 'redevelopment', name: 'Proposal', exists: (db: SocietyDb, id: string) => db.redevProposal.count({ where: { id } }) },
+  meeting: { permission: 'office', folder: 'meetings', name: 'Meeting', exists: (db: SocietyDb, id: string) => db.meeting.count({ where: { id } }) },
+  letter: { permission: 'office', folder: 'letters', name: 'Letter', exists: (db: SocietyDb, id: string) => db.letter.count({ where: { id } }) },
+  deadline: { permission: 'office', folder: 'deadlines', name: 'Deadline', exists: (db: SocietyDb, id: string) => db.deadline.count({ where: { id } }) },
+} as const satisfies Record<string, { permission: Permission; folder: string; name: string; exists: (db: SocietyDb, id: string) => Promise<number> }>
+export type AttachableType = keyof typeof ATTACHABLE
+export const isAttachable = (type: string | null | undefined): type is AttachableType => !!type && Object.hasOwn(ATTACHABLE, type)
+
+/** Papers of a proposal, a meeting, a letter ...: not on any unit. */
+export async function saveAttachedDocument(db: SocietyDb, actor: { societyId: string; userId: string }, entityType: AttachableType, entityId: string, form: FormData) {
+  const target = ATTACHABLE[entityType]
+  if (!(await target.exists(db, entityId))) throw fail('notFound', `${target.name} not found`)
   const upload = await checkedUpload(form)
-  const doc = await store(db, actor, `societies/${actor.societyId}/redevelopment/${proposalId}`, upload, { unitId: null, entityType: 'proposal', entityId: proposalId })
-  await audit({ societyId: actor.societyId, userId: actor.userId, entityType: 'document', entityId: doc.id, action: 'uploaded', newValues: { proposalId, kind: upload.kind, title: upload.title } })
+  const doc = await store(db, actor, `societies/${actor.societyId}/${target.folder}/${entityId}`, upload, { unitId: null, entityType, entityId })
+  await audit({ societyId: actor.societyId, userId: actor.userId, entityType: 'document', entityId: doc.id, action: 'uploaded', newValues: { on: target.name, kind: upload.kind, title: upload.title } })
   return doc
+}
+
+/** The papers attached to one thing, oldest first */
+export const attachedDocuments = (db: SocietyDb, entityType: AttachableType, entityId: string) =>
+  db.document.findMany({ where: { entityType, entityId }, orderBy: { createdAt: 'asc' } })
+
+/** A thing with papers is not deleted from under them */
+export async function refuseIfPapers(db: SocietyDb, entityType: AttachableType, entityId: string) {
+  if (await db.document.count({ where: { entityType, entityId } })) throw fail('conflict', `Remove the ${ATTACHABLE[entityType].name.toLowerCase()}'s documents first`)
 }
 
 export async function readDocument(db: SocietyDb, id: string) {

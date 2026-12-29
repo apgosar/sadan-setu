@@ -80,80 +80,84 @@ model LoginOtp {
 // ─────────────────────────────────────────────
 
 model Society {
-  id                 String    @id @default(cuid())
-  name               String
+  id                   String    @id @default(cuid())
+  name                 String
   /// Short code used in bill and receipt numbers ("GHS")
-  code               String    @unique
-  registrationNumber String?
-  registrationDate   DateTime?
-  address            String
-  city               String
-  state              String    @default("Maharashtra")
-  pincode            String?
-  pan                String?
-  gstin              String?
-  email              String?
+  code                 String    @unique
+  registrationNumber   String?
+  registrationDate     DateTime?
+  address              String
+  city                 String
+  state                String    @default("Maharashtra")
+  pincode              String?
+  pan                  String?
+  gstin                String?
+  email                String?
   /// Phone numbers members can call, as "+91 98200 00000, +91 …"
-  contactNumbers     String?
+  contactNumbers       String?
   /// Bank details printed on bills
-  bankName           String?
-  bankAccountName    String?
-  bankAccountNumber  String?
-  bankIfsc           String?
-  upiId              String?
-  logoKey            String?
+  bankName             String?
+  bankAccountName      String?
+  bankAccountNumber    String?
+  bankIfsc             String?
+  upiId                String?
+  logoKey              String?
   // Billing settings (Maharashtra model bye-laws as defaults; each society changes them)
   /// MONTHLY | QUARTERLY | HALF_YEARLY
-  billingCycle        String    @default("MONTHLY")
+  billingCycle         String    @default("MONTHLY")
   /// Days from the bill date to the due date
-  billDueDays         Int       @default(15)
+  billDueDays          Int       @default(15)
   /// The day the 12% limit on interest (Maharashtra Rules of June 2026) starts to apply; the gazette does not state it
-  interestCapFrom     DateTime  @default("2026-06-22T00:00:00.000Z")
+  interestCapFrom      DateTime  @default("2026-06-22T00:00:00.000Z")
   /// Bill and receipt numbers: B/26-27/0001, R/26-27/0001
-  billPrefix          String    @default("B")
-  receiptPrefix       String    @default("R")
+  billPrefix           String    @default("B")
+  receiptPrefix        String    @default("R")
   /// Bill lines rounded to whole rupees
-  roundBills          Boolean   @default(true)
+  roundBills           Boolean   @default(true)
   /// Printed at the foot of every bill (payment instructions, notes)
-  billNote            String?
+  billNote             String?
   /// The date the dues brought forward (units' opening balances) were owed from; interest runs from here
-  openingBalanceDate  DateTime?
+  openingBalanceDate   DateTime?
   /// Redevelopment comparison: what a sq ft of new area is worth here (to value the extra area offered)
   redevMarketRatePaise Int?
   // Reminders of unpaid dues on WhatsApp (lib/billing/reminders.ts)
   /// Send reminders by themselves every morning; off until the society turns it on
-  autoReminders       Boolean   @default(false)
+  autoReminders        Boolean   @default(false)
   /// Days past the due date before the first reminder
-  reminderAfterDays   Int       @default(3)
+  reminderAfterDays    Int       @default(3)
   /// Days between two reminders of the same unit
-  reminderEveryDays   Int       @default(15)
-  isActive           Boolean   @default(true)
-  createdAt          DateTime  @default(now())
-  updatedAt          DateTime  @updatedAt
+  reminderEveryDays    Int       @default(15)
+  isActive             Boolean   @default(true)
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
 
-  memberships     SocietyMembership[]
-  buildings       Building[]
-  units           Unit[]
-  owners          Ownership[]
-  certificates    ShareCertificate[]
-  shareTransfers  ShareTransfer[]
-  nominations     Nomination[]
-  chainAgreements ChainAgreement[]
-  rentAgreements  RentAgreement[]
-  parkingSlots    ParkingSlot[]
-  allotments      ParkingAllotment[]
-  vehicles        Vehicle[]
-  documents       Document[]
-  billHeads       BillHead[]
-  interestRates   InterestRate[]
-  billRuns        BillRun[]
-  bills           Bill[]
-  billLines       BillLine[]
-  payments        Payment[]
+  memberships      SocietyMembership[]
+  buildings        Building[]
+  units            Unit[]
+  owners           Ownership[]
+  certificates     ShareCertificate[]
+  shareTransfers   ShareTransfer[]
+  nominations      Nomination[]
+  chainAgreements  ChainAgreement[]
+  rentAgreements   RentAgreement[]
+  parkingSlots     ParkingSlot[]
+  allotments       ParkingAllotment[]
+  vehicles         Vehicle[]
+  documents        Document[]
+  billHeads        BillHead[]
+  interestRates    InterestRate[]
+  billRuns         BillRun[]
+  bills            Bill[]
+  billLines        BillLine[]
+  payments         Payment[]
   paymentReminders PaymentReminder[]
-  bankEntries     BankEntry[]
-  redevProposals  RedevProposal[]
-  auditLogs       AuditLog[]
+  bankEntries      BankEntry[]
+  redevProposals   RedevProposal[]
+  deadlines        Deadline[]
+  letters          Letter[]
+  meetings         Meeting[]
+  meetingItems     MeetingItem[]
+  auditLogs        AuditLog[]
 
   @@map("societies")
 }
@@ -179,32 +183,32 @@ model Building {
 
 /// A flat, shop, office, garage or other unit that has a member of the society
 model Unit {
-  id                String    @id @default(cuid())
-  societyId         String
-  buildingId        String
-  floorNumber       Int
-  unitNumber        String
+  id                  String    @id @default(cuid())
+  societyId           String
+  buildingId          String
+  floorNumber         Int
+  unitNumber          String
   /// FLAT | SHOP | OFFICE | GARAGE | OTHER
-  category          String    @default("FLAT")
+  category            String    @default("FLAT")
   /// 1BHK, 2BHK, Shop ...
-  configuration     String    @default("")
-  carpetAreaSqft    Float?
-  builtupAreaSqft   Float?
+  configuration       String    @default("")
+  carpetAreaSqft      Float?
+  builtupAreaSqft     Float?
   /// The area written in the member's agreement, when it differs from both of the above
-  agreementAreaSqft Float?
+  agreementAreaSqft   Float?
   /// OWNER_OCCUPIED (the owner or the owner's family lives there) | TENANTED | VACANT
-  occupancy         String    @default("OWNER_OCCUPIED")
-  occupiedSince     DateTime?
+  occupancy           String    @default("OWNER_OCCUPIED")
+  occupiedSince       DateTime?
   /// Who receives bills and notices when the unit has several owners
-  billingName       String?
-  billingMobile     String?
+  billingName         String?
+  billingMobile       String?
   /// Off = no longer in use (merged with another unit, entered twice): no new bills, but its records and account stay
-  isActive          Boolean   @default(true)
+  isActive            Boolean   @default(true)
   /// Dues brought forward from before the app (positive = the member owes the society)
-  openingBalancePaise Int     @default(0)
-  notes             String?
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
+  openingBalancePaise Int       @default(0)
+  notes               String?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
 
   society         Society            @relation(fields: [societyId], references: [id], onDelete: Cascade)
   building        Building           @relation(fields: [buildingId], references: [id], onDelete: Cascade)
@@ -219,6 +223,7 @@ model Unit {
   bills           Bill[]
   payments        Payment[]
   reminders       PaymentReminder[]
+  letters         Letter[]
 
   @@unique([buildingId, unitNumber])
   @@index([societyId])
@@ -284,19 +289,19 @@ model ShareCertificate {
 
 /// An endorsement on a share certificate: the names changed from one set to another
 model ShareTransfer {
-  id               String    @id @default(cuid())
-  societyId        String
-  certificateId    String
-  fromNames        String[]
-  toNames          String[]
+  id                   String    @id @default(cuid())
+  societyId            String
+  certificateId        String
+  fromNames            String[]
+  toNames              String[]
   /// SALE | TRANSMISSION | GIFT | ADDITION | DELETION | CORRECTION
-  reason           String
-  resolutionDate   DateTime?
-  transferDate     DateTime
-  transferPremiumPaise Int   @default(0)
-  notes            String?
-  createdById      String?
-  createdAt        DateTime  @default(now())
+  reason               String
+  resolutionDate       DateTime?
+  transferDate         DateTime
+  transferPremiumPaise Int       @default(0)
+  notes                String?
+  createdById          String?
+  createdAt            DateTime  @default(now())
 
   society     Society          @relation(fields: [societyId], references: [id], onDelete: Cascade)
   certificate ShareCertificate @relation(fields: [certificateId], references: [id], onDelete: Cascade)
@@ -329,20 +334,20 @@ model Nomination {
 
 /// One link in the chain of agreements of a unit, from the builder's first sale onwards (sequence 1 = first)
 model ChainAgreement {
-  id               String    @id @default(cuid())
-  societyId        String
-  unitId           String
-  sequence         Int
-  sellerNames      String
-  buyerNames       String
-  agreementDate    DateTime?
-  registrationNo   String?
-  stampDutyPaise   Int?
+  id             String    @id @default(cuid())
+  societyId      String
+  unitId         String
+  sequence       Int
+  sellerNames    String
+  buyerNames     String
+  agreementDate  DateTime?
+  registrationNo String?
+  stampDutyPaise Int?
   /// The scan is attached as a Document, so the chain can be checked for gaps
-  hasCopy          Boolean   @default(false)
-  notes            String?
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
+  hasCopy        Boolean   @default(false)
+  notes          String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   society Society @relation(fields: [societyId], references: [id], onDelete: Cascade)
   unit    Unit    @relation(fields: [unitId], references: [id], onDelete: Cascade)
@@ -490,30 +495,30 @@ model Document {
 
 /// One charge on the maintenance bill (service charges, sinking fund, repairs fund, non-occupancy ...). Rates are per month.
 model BillHead {
-  id          String   @id @default(cuid())
-  societyId   String
-  name        String
+  id           String   @id @default(cuid())
+  societyId    String
+  name         String
   /// What the charge is for (HEAD_PURPOSES in lib/billing/sharing-rules.ts), to check how it is shared between units
-  purpose     String?
+  purpose      String?
   /// PER_SQFT | FIXED | BY_CATEGORY | BY_CONFIGURATION | PER_PARKING_SLOT | PERCENT_OF_HEADS | MANUAL (see lib/billing/heads.ts)
-  method      String
+  method       String
   /// The rate a month: paise per sq ft (PER_SQFT), paise per unit (FIXED) or per slot (PER_PARKING_SLOT)
-  ratePaise   Int?
+  ratePaise    Int?
   /// PER_SQFT: CARPET | BUILTUP | AGREEMENT
-  areaBasis   String?
+  areaBasis    String?
   /// BY_CATEGORY / BY_CONFIGURATION: paise a month for each category or configuration ({"FLAT": 150000, "SHOP": 250000})
-  rates       Json?
+  rates        Json?
   /// PERCENT_OF_HEADS: the percentage, and the heads it is a percentage of
-  percent     Float?
-  baseHeadIds String[]
+  percent      Float?
+  baseHeadIds  String[]
   /// Unit categories it applies to; empty = all
-  categories  String[]
+  categories   String[]
   /// Only units given on rent (non-occupancy charges)
-  onlyTenanted Boolean @default(false)
-  sequence    Int      @default(0)
-  isActive    Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  onlyTenanted Boolean  @default(false)
+  sequence     Int      @default(0)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   society Society    @relation(fields: [societyId], references: [id], onDelete: Cascade)
   lines   BillLine[]
@@ -630,36 +635,36 @@ model BillLine {
 
 /// Money received from a unit. Only RECORDED payments count in the unit's dues; a bounced cheque or a reversal stays for the record.
 model Payment {
-  id               String    @id @default(cuid())
-  societyId        String
-  unitId           String
-  amountPaise      Int
-  paidOn           DateTime
+  id            String    @id @default(cuid())
+  societyId     String
+  unitId        String
+  amountPaise   Int
+  paidOn        DateTime
   /// UPI | NEFT | IMPS | CHEQUE | CASH | OTHER
-  mode             String
+  mode          String
   /// UTR / transaction id, or the cheque number
-  reference        String?
-  bankName         String?
-  payerName        String?
-  chequeDate       DateTime?
+  reference     String?
+  bankName      String?
+  payerName     String?
+  chequeDate    DateTime?
   /// The photo of the UPI screenshot or cheque, in the storage bucket
-  proofKey         String?
-  proofMimeType    String?
+  proofKey      String?
+  proofMimeType String?
   /// What Gemini read from the photo, kept to compare with what was saved
-  reading          Json?
-  receiptNo        String?
+  reading       Json?
+  receiptNo     String?
   /// RECORDED | BOUNCED | REVERSED
-  status           String    @default("RECORDED")
-  statusDate       DateTime?
-  statusReason     String?
-  receiptSentAt    DateTime?
-  notes            String?
-  enteredById      String?
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
+  status        String    @default("RECORDED")
+  statusDate    DateTime?
+  statusReason  String?
+  receiptSentAt DateTime?
+  notes         String?
+  enteredById   String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
-  society Society @relation(fields: [societyId], references: [id], onDelete: Cascade)
-  unit    Unit    @relation(fields: [unitId], references: [id], onDelete: NoAction)
+  society   Society    @relation(fields: [societyId], references: [id], onDelete: Cascade)
+  unit      Unit       @relation(fields: [unitId], references: [id], onDelete: NoAction)
   bankEntry BankEntry?
 
   @@unique([societyId, receiptNo])
@@ -766,58 +771,181 @@ model RateLimitBucket {
 
 /// A developer's offer to redevelop the society. Terms are per unit; lib/redev/compare.ts works out what each unit gets.
 model RedevProposal {
-  id                String    @id @default(cuid())
-  societyId         String
-  developerName     String
-  contactName       String?
-  contactMobile     String?
-  receivedOn        DateTime
-  validUntil        DateTime?
+  id                           String    @id @default(cuid())
+  societyId                    String
+  developerName                String
+  contactName                  String?
+  contactMobile                String?
+  receivedOn                   DateTime
+  validUntil                   DateTime?
   /// RECEIVED | SHORTLISTED | SELECTED | REJECTED
-  status            String    @default("RECEIVED")
+  status                       String    @default("RECEIVED")
   /// The existing area the offer is worked out on: CARPET | BUILTUP | AGREEMENT
-  areaBasis         String    @default("CARPET")
+  areaBasis                    String    @default("CARPET")
   /// Extra area: PERCENT of the existing area | FIXED sq ft per unit | BY_CONFIGURATION (the new area for each configuration)
-  extraAreaMode     String    @default("PERCENT")
-  extraAreaPercent  Float?
-  extraAreaSqft     Float?
+  extraAreaMode                String    @default("PERCENT")
+  extraAreaPercent             Float?
+  extraAreaSqft                Float?
   /// BY_CONFIGURATION: new area in sq ft for each configuration, "*" for any other ({"1BHK": 550, "2BHK": 800})
-  newAreaByConfiguration Json?
+  newAreaByConfiguration       Json?
   /// Rent a month per sq ft of existing area while the building is rebuilt
-  rentPerSqftPaise  Int       @default(0)
-  rentMonths        Int       @default(0)
+  rentPerSqftPaise             Int       @default(0)
+  rentMonths                   Int       @default(0)
   /// Yearly increase in the rent
-  rentEscalationPercent Float @default(0)
+  rentEscalationPercent        Float     @default(0)
   /// Corpus per sq ft of the existing or the new area
-  corpusPerSqftPaise Int      @default(0)
+  corpusPerSqftPaise           Int       @default(0)
   /// EXISTING | NEW
-  corpusOn          String    @default("EXISTING")
+  corpusOn                     String    @default("EXISTING")
   /// Shifting charges per unit, each way (paid twice: out and back)
-  shiftingPaise     Int       @default(0)
+  shiftingPaise                Int       @default(0)
   /// Brokerage for the temporary home, in months of rent
-  brokerageMonths   Float     @default(0)
+  brokerageMonths              Float     @default(0)
   /// Hardship allowance or any other one-time payment per unit
-  hardshipPaise     Int       @default(0)
+  hardshipPaise                Int       @default(0)
   /// Shops and offices, where their terms differ from flats (blank = the same as flats)
   commercialExtraAreaPercent   Float?
   commercialRentPerSqftPaise   Int?
   commercialCorpusPerSqftPaise Int?
   /// Car parking slots offered per flat
-  parkingPerUnit    Float?
+  parkingPerUnit               Float?
   /// Months from vacating to getting the new homes
-  constructionMonths Int?
+  constructionMonths           Int?
   /// Paid a month per unit if the new homes are late
-  delayPenaltyPaise Int?
+  delayPenaltyPaise            Int?
   /// Bank guarantee offered (can run to crores, so BigInt)
-  bankGuaranteePaise BigInt?
-  amenities         String?
-  notes             String?
-  createdById       String?
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
+  bankGuaranteePaise           BigInt?
+  amenities                    String?
+  notes                        String?
+  createdById                  String?
+  createdAt                    DateTime  @default(now())
+  updatedAt                    DateTime  @updatedAt
 
   society Society @relation(fields: [societyId], references: [id], onDelete: Cascade)
 
   @@index([societyId])
   @@map("redev_proposals")
+}
+
+// ─────────────────────────────────────────────
+// THE SOCIETY'S OFFICE: DEADLINES, LETTERS, MEETINGS
+// ─────────────────────────────────────────────
+
+/// Something the society must do by a date (audit, returns, lift inspection ...). Doing a repeating one adds the next.
+model Deadline {
+  id           String    @id @default(cuid())
+  societyId    String
+  title        String
+  /// Where the date comes from ("Section 75: within six months of the year end"), or how to do it
+  basis        String?
+  dueDate      DateTime
+  /// Comes again this many months later; empty = once
+  repeatMonths Int?
+  /// Days before the date from which it is shown as due soon
+  remindDays   Int       @default(30)
+  doneOn       DateTime?
+  doneNote     String?
+  /// The one this follows, for a repeating deadline
+  previousId   String?   @unique
+  /// The entry of the standard list it was added from (lib/office/standard-deadlines.ts)
+  standardKey  String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  society Society @relation(fields: [societyId], references: [id], onDelete: Cascade)
+
+  @@index([societyId, dueDate])
+  @@map("deadlines")
+}
+
+/// A letter on the society's letterhead. It is a draft until it is issued; then it has a number and does not change.
+model Letter {
+  id          String    @id @default(cuid())
+  societyId   String
+  unitId      String?
+  /// LETTER_KINDS in lib/office/letter-templates.ts
+  kind        String
+  /// L/26-27/0001, given when it is issued
+  number      String?
+  letterDate  DateTime
+  toName      String
+  subject     String
+  body        String
+  /// DRAFT | ISSUED | CANCELLED
+  status      String    @default("DRAFT")
+  issuedAt    DateTime?
+  cancelNote  String?
+  createdById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  society Society @relation(fields: [societyId], references: [id], onDelete: Cascade)
+  unit    Unit?   @relation(fields: [unitId], references: [id], onDelete: SetNull)
+
+  @@unique([societyId, number])
+  @@index([societyId, letterDate])
+  @@index([unitId])
+  @@map("letters")
+}
+
+/// A meeting of the members or the committee: its notice, agenda and minutes
+model Meeting {
+  id              String    @id @default(cuid())
+  societyId       String
+  /// AGM | SGM | REDEVELOPMENT | COMMITTEE (lib/office/meeting-rules.ts)
+  kind            String
+  title           String
+  meetingDate     DateTime
+  /// "18:30", Indian time
+  startTime       String
+  venue           String
+  /// The day the notice went out
+  noticeDate      DateTime?
+  /// PLANNED | HELD | ADJOURNED | CANCELLED
+  status          String    @default("PLANNED")
+  /// Members of the society (or the committee) entitled to attend; empty = counted from the records
+  membersTotal    Int?
+  membersPresent  Int?
+  chairedBy       String?
+  /// Anything else to record in the minutes
+  minutes         String?
+  /// The meeting this one continues, adjourned for want of quorum
+  adjournedFromId String?   @unique
+  createdById     String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  society Society       @relation(fields: [societyId], references: [id], onDelete: Cascade)
+  items   MeetingItem[]
+
+  @@index([societyId, meetingDate])
+  @@map("meetings")
+}
+
+/// One matter on the agenda, and the resolution taken on it
+model MeetingItem {
+  id           String   @id @default(cuid())
+  societyId    String
+  meetingId    String
+  sequence     Int
+  title        String
+  /// Shown under the matter in the notice
+  details      String?
+  /// What was decided, as written in the minutes
+  resolution   String?
+  proposedBy   String?
+  secondedBy   String?
+  votesFor     Int?
+  votesAgainst Int?
+  /// PASSED | REJECTED | DEFERRED | NOTED
+  result       String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  society Society @relation(fields: [societyId], references: [id], onDelete: Cascade)
+  meeting Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+
+  @@index([meetingId, sequence])
+  @@index([societyId])
+  @@map("meeting_items")
 }

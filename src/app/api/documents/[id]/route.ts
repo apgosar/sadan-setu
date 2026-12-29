@@ -1,7 +1,7 @@
 import { route } from '@/lib/route'
 import { apiError } from '@/lib/api-error'
 import { can } from '@/lib/authz'
-import { readDocument, removeDocument } from '@/lib/documents'
+import { ATTACHABLE, isAttachable, readDocument, removeDocument } from '@/lib/documents'
 
 /** The file itself, shown in the browser (inline) or saved (?download=1). */
 export const GET = route<{ id: string }>('view', async ({ req, db, params }) => {
@@ -18,9 +18,9 @@ export const GET = route<{ id: string }>('view', async ({ req, db, params }) => 
 })
 
 export const DELETE = route<{ id: string }>('records', async ({ db, user, params }) => {
-  // A redevelopment proposal's papers are removed only by those who may change the proposal
+  // Papers of a proposal, a meeting ... are removed only by those who may change that
   const doc = await db.document.findUnique({ where: { id: params.id }, select: { entityType: true } })
-  if (doc?.entityType === 'proposal' && !can(user.role, 'redevelopment')) return apiError('forbidden')
+  if (doc && isAttachable(doc.entityType) && !can(user.role, ATTACHABLE[doc.entityType].permission)) return apiError('forbidden')
   await removeDocument(db, { societyId: user.societyId, userId: user.id }, params.id)
   return Response.json({ success: true })
 })
