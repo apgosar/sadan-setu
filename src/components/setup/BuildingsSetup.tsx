@@ -23,7 +23,7 @@ export default function BuildingsSetup({ buildings }: { buildings: BuildingRow[]
   const [addingUnit, setAddingUnit] = useState(false)
 
   async function remove(b: BuildingRow) {
-    if (!(await confirm({ title: `Delete ${b.name}?`, message: `${b.name} and its ${b.unitCount} units are deleted. Only possible while no unit has owners or documents.`, confirmLabel: 'Delete building', danger: true }))) return
+    if (!(await confirm({ title: `Delete ${b.name}?`, message: `${b.name} and its ${b.unitCount} units are deleted. Only possible while no unit has owners, documents, bills or payments.`, confirmLabel: 'Delete building', danger: true }))) return
     try {
       await fetchJson(`/api/buildings/${b.id}`, { method: 'DELETE' })
       toast.success('Building deleted')

@@ -43,6 +43,7 @@ export async function loadBuildings(db: SocietyDb, societyId: string): Promise<B
           carpetAreaSqft: u.carpetAreaSqft,
           builtupAreaSqft: u.builtupAreaSqft,
           occupancyType: u.occupancy,
+          isActive: u.isActive,
           ownerNames: u.owners.map((o) => o.name),
           ownerMobile: u.owners.find((o) => o.mobile)?.mobile ?? null,
           certificateNames: certificate?.holderNames ?? [],

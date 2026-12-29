@@ -3,7 +3,7 @@
  * never purged, so it must not become a second, unprotected copy of PAN / Aadhaar numbers or password hashes.
  */
 const SECRET_KEYS = new Set(['password', 'passwordhash', 'token', 'secret', 'accesstoken', 'apikey'])
-const ID_NUMBER_KEYS = new Set(['pannumber', 'aadhaarnumber'])
+const ID_NUMBER_KEYS = new Set(['pan', 'pannumber', 'aadhaarnumber'])
 
 const maskId = (value: unknown): string => {
   const text = String(value ?? '').replace(/\s/g, '')

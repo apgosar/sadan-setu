@@ -1,4 +1,5 @@
 import { beforeEach, expect, it } from 'vitest'
+import { setInterestRate, removeInterestRate } from '@/lib/billing/rates'
 import { billingSettings, unitAccount } from '@/lib/billing/accounts'
 import { PaymentSchema, recordPayment as record, setPaymentStatus } from '@/lib/billing/payments'
 import { utcDay } from '@/lib/billing/periods'
@@ -8,7 +9,8 @@ import { describeDb, resetDb, seedSociety } from './helpers/db'
 async function setup() {
   const s = await seedSociety({ units: 3 })
   const actor = { societyId: s.society.id, userId: s.user.id }
-  await s.db.society.update({ where: { id: s.society.id }, data: { billingCycle: 'QUARTERLY', interestRatePercent: 21, billDueDays: 15 } })
+  await s.db.society.update({ where: { id: s.society.id }, data: { billingCycle: 'QUARTERLY', billDueDays: 15, interestCapFrom: utcDay(2026, 6, 2) } })
+  await s.db.interestRate.create({ data: { societyId: s.society.id, fromDate: utcDay(2020, 3, 1), ratePercent: 21 } })
   const svc = await s.db.billHead.create({ data: { societyId: s.society.id, name: 'Service charges', method: 'PER_SQFT', ratePaise: 300, areaBasis: 'CARPET', sequence: 1 } })
   await s.db.billHead.create({ data: { societyId: s.society.id, name: 'Sinking fund', method: 'FIXED', ratePaise: 20_000, sequence: 2 } })
   await s.db.billHead.create({ data: { societyId: s.society.id, name: 'Repairs', method: 'MANUAL', sequence: 3 } })
@@ -94,5 +96,26 @@ describeDb('bill runs and payments', () => {
     const run = await createRun(db, actor, RUN)
     await deleteRun(db, actor, run.id)
     expect(await db.bill.count()).toBe(0)
+  })
+
+  it('starts a new interest rate only after the days already billed, and holds it to 12% under the 2026 Rules', async () => {
+    const { db, actor, society } = await setup()
+    // Nothing billed yet: a rate can start on any past date
+    await setInterestRate(db, actor, { fromDate: utcDay(2025, 3, 1), ratePercent: 18, graceDays: 0 })
+    const run = await createRun(db, actor, RUN)
+    await issueRun(db, actor, run.id)
+
+    await expect(setInterestRate(db, actor, { fromDate: RUN.billDate, ratePercent: 10, graceDays: 0 })).rejects.toThrow(/already on issued bills/)
+    const first = await db.interestRate.findFirstOrThrow({ orderBy: { fromDate: 'asc' } })
+    await expect(removeInterestRate(db, actor, first.id)).rejects.toThrow(/already on issued bills/)
+    // The limit starts on 2 July in this society: 21% may start before it, not from it
+    await expect(setInterestRate(db, actor, { fromDate: utcDay(2026, 6, 2), ratePercent: 12.5, graceDays: 0 })).rejects.toThrow(/more than 12%/)
+    await setInterestRate(db, actor, { fromDate: utcDay(2026, 5, 1), ratePercent: 21, graceDays: 0 })
+    const next = await setInterestRate(db, actor, { fromDate: utcDay(2026, 6, 2), ratePercent: 12, graceDays: 0 })
+    // Typed again for the same date, it replaces the one before
+    await setInterestRate(db, actor, { fromDate: utcDay(2026, 6, 2), ratePercent: 9, graceDays: 5 })
+    expect((await billingSettings(db, society.id)).interest.terms.map((t) => t.ratePercent)).toEqual([21, 18, 21, 9])
+    await removeInterestRate(db, actor, next.id)
+    expect(await db.interestRate.count()).toBe(3)
   })
 })

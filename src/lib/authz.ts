@@ -16,6 +16,8 @@ export const PERMISSIONS = {
   billing: ['PLATFORM', 'CHAIRMAN', 'SECRETARY', 'TREASURER'],
   /** Redevelopment proposals: add and change them, the market rate, send the comparison to the committee. */
   redevelopment: ['PLATFORM', 'CHAIRMAN', 'SECRETARY', 'COMMITTEE'],
+  /** The change history: who changed what. */
+  history: ['PLATFORM', 'CHAIRMAN', 'SECRETARY', 'TREASURER', 'AUDITOR'],
   /** Society details, buildings and units, office bearers, imports. */
   manage: ['PLATFORM', 'CHAIRMAN', 'SECRETARY'],
   /** Create societies and their first office bearer. */
@@ -36,6 +38,7 @@ const PAGE_RULES: ReadonlyArray<readonly [RegExp, Permission]> = [
   [/^\/(setup|office-bearers|import)(\/|$)/, 'manage'],
   [/^\/(billing\/settings|payments\/new)(\/|$)/, 'billing'],
   [/^\/redevelopment\/new(\/|$)/, 'redevelopment'],
+  [/^\/history(\/|$)/, 'history'],
 ]
 
 export function requiredPermissionForPath(pathname: string): Permission {

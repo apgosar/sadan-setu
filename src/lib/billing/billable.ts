@@ -4,6 +4,7 @@ import type { BillableUnit } from './heads'
 /** Units as the bill heads see them, for the live preview of the bill heads page. */
 export async function previewUnits(db: SocietyDb): Promise<(BillableUnit & { id: string; label: string })[]> {
   const units = await db.unit.findMany({
+    where: { isActive: true },
     orderBy: [{ building: { sequence: 'asc' } }, { floorNumber: 'asc' }, { unitNumber: 'asc' }],
     select: {
       id: true, unitNumber: true, category: true, configuration: true, occupancy: true, carpetAreaSqft: true, builtupAreaSqft: true, agreementAreaSqft: true,

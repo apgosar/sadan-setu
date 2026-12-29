@@ -59,7 +59,7 @@ export async function createRecord(db: SocietyDb, actor: Actor, kind: RecordKind
   await checkSlot(db, kind, data, unitId)
   const record = await delegate(db, kind).create({ data: { ...data, unitId, societyId: actor.societyId } })
   await followOccupancy(db, kind, unitId, data)
-  await audit({ societyId: actor.societyId, userId: actor.userId, entityType: kind, entityId: String(record.id), action: 'created', newValues: data })
+  await audit({ societyId: actor.societyId, userId: actor.userId, entityType: kind, entityId: String(record.id), action: 'created', newValues: { ...data, unitId } })
   return record
 }
 
@@ -81,6 +81,10 @@ export async function updateRecord(db: SocietyDb, actor: Actor, kind: RecordKind
 export async function deleteRecord(db: SocietyDb, actor: Actor, kind: RecordKindName, recordId: string) {
   const existing = await delegate(db, kind).findUnique({ where: { id: recordId } })
   if (!existing) throw fail('notFound', `That ${RECORD_KINDS[kind].singular} was not found`)
+  // Deleting a certificate would take its transfer history with it
+  if (kind === 'certificate' && (await db.shareTransfer.count({ where: { certificateId: recordId } })) > 0) {
+    throw fail('conflict', 'This certificate has a transfer history, so it cannot be deleted. Set its status to Cancelled instead')
+  }
   await delegate(db, kind).delete({ where: { id: recordId } })
   // Its scans stay with the unit, under Documents
   await db.document.updateMany({ where: { entityType: kind, entityId: recordId }, data: { entityType: null, entityId: null } })

@@ -45,9 +45,24 @@ a real database. Nested relation writes are outside the extension, so they are n
   oldest charges. Interest is simple, a year, on what is unpaid after the due date plus grace days, never on
   interest; each bill carries the interest that has built up since the last one. `unitAccounts()` gives every
   unit's account at once for the dues list, the dashboard and the building view's dues colours.
+- **Interest rates** are kept with the date each starts (`InterestRate`), so a new rate never changes earlier interest,
+  and there is no interest before the first one. A rate can start only after the last issued bills. From
+  `Society.interestCapFrom` (the 2026 Rules; the society sets the date) no day is charged above 12%, whatever was
+  entered. `interestOn()` in `lib/billing/interest.ts` is the only place a rate is chosen.
+- **What a head is for** (`BillHead.purpose`) lets `sharingWarnings()` compare how it is shared with the Maharashtra
+  Rules of June 2026. It only warns: the registered bye-laws and the auditor decide.
 - **Payments** keep their photo; Gemini reading (`lib/billing/reading.ts`) only fills in the form, the treasurer
   checks and saves. A reference already recorded is refused unless confirmed. A bounced cheque or a reversed payment
   keeps its receipt number, marked, and stops counting.
+
+## Records that must not vanish
+
+- A unit with a bill, a payment or a share certificate is never deleted, alone or with its building: `lib/units.ts`
+  refuses, and so do the database's foreign keys (`onDelete: NoAction`). It is marked as **not in use** instead
+  (`Unit.isActive`): no new bills, out of the building view, counts and comparisons, its account kept.
+- A share certificate with a transfer history cannot be deleted; its status is set to Cancelled.
+- **Change history** (`/history`) shows the audit log in plain words through `describeEntry()` in `lib/history.ts`.
+  Pass `oldValues` as well as `newValues` to `audit()`, with the same field names, so it can show before and after.
 
 ## Redevelopment
 
@@ -81,6 +96,8 @@ a real database. Nested relation writes are outside the extension, so they are n
 | Building view data | `loadBuildings(db)` | `src/lib/building-view.ts` |
 | Building view (3D / table) | `BuildingViewer` | `src/components/building/` |
 | Units list filters (and the dashboard cards that open them) | `UNIT_FILTERS`, `unitFilter` | `src/lib/unit-filters.ts` |
+| Deleting units and buildings, units not in use | `deleteUnit`, `deleteBuilding`, `setUnitInUse`, `KEPT_RECORDS` | `src/lib/units.ts` |
+| Change history in words | `describeEntry`, `HISTORY_GROUPS` | `src/lib/history.ts` |
 | Building and unit generator | `generateUnits`, `UnitSchema` | `src/lib/structure.ts` |
 | Excel import and template | `checkImport`, `runImport`, `importTemplate` | `src/lib/import.ts` |
 | Documents (upload, read, attach to a record or a proposal) | `saveDocument`, `saveProposalDocument`, `readDocument`, `removeDocument` | `src/lib/documents.ts`, `src/lib/storage/` |
@@ -88,6 +105,9 @@ a real database. Nested relation writes are outside the extension, so they are n
 | Upload dialog, file list | `UploadDocumentModal`, `DocumentList` | `src/components/records/` |
 | Office bearers, new society | `addOfficeBearer`, `createSociety` | `src/lib/office-bearers.ts` |
 | Billing periods and financial year | `periodFor`, `nextPeriod`, `financialYear`, `BILLING_CYCLES` | `src/lib/billing/periods.ts` |
+| Interest: the rate on a day, the 12% limit | `interestOn`, `rateSteps`, `InterestTermSchema` | `src/lib/billing/interest.ts` |
+| Adding and removing interest rates | `setInterestRate`, `removeInterestRate`, `assertNotBilled` | `src/lib/billing/rates.ts` |
+| How the 2026 Rules share each charge | `HEAD_PURPOSES`, `sharingWarnings` | `src/lib/billing/sharing-rules.ts` |
 | Bill heads: methods and working out a charge | `HEAD_METHODS`, `computeLines`, `HeadSchema` | `src/lib/billing/heads.ts` |
 | A unit's account (bills, payments, interest) | `buildLedger`, `duesStatus` | `src/lib/billing/ledger.ts` |
 | Every unit's account at once | `billingSettings`, `unitAccounts`, `unitAccount` | `src/lib/billing/accounts.ts` |
@@ -97,7 +117,7 @@ a real database. Nested relation writes are outside the extension, so they are n
 | Reading a payment photo (Gemini) | `storePaymentProof`, `readPaymentProof`, `suggestUnits` | `src/lib/billing/reading.ts` |
 | Bill and receipt PDFs | `billPdf`, `receiptPdf` | `src/lib/billing/pdf.ts` |
 | Sending bills and receipts on WhatsApp | `sendBill`, `queueRun`, `sendQueued`, `sendReceipt` | `src/lib/billing/send.ts` |
-| Billing screens | `BillingSetup`, `BillRuns`, `RunDetail`, `RecordPayment`, `PaymentsList`, `DuesList`, `UnitLedger` | `src/components/billing/` |
+| Billing screens | `BillingSetup`, `InterestRates`, `BillRuns`, `RunDetail`, `RecordPayment`, `PaymentsList`, `DuesList`, `UnitLedger` | `src/components/billing/` |
 | Paise on screen | `formatPaise` | `src/lib/format.ts` |
 | A unit's area on a basis (carpet, built-up, agreement) | `AREA_BASES`, `areaOf` | `src/lib/unit-area.ts` |
 | Redevelopment: what each unit gets, the comparison table | `unitOutcome`, `compareOffers`, `comparisonTable`, `unitRows`, `COMPARISON_ROWS` | `src/lib/redev/compare.ts` |

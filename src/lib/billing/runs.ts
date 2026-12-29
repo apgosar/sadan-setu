@@ -22,6 +22,7 @@ const LONG = { timeout: 120_000, maxWait: 10_000 }
 /** Everything a head needs about each unit, in the order bills are numbered (building, floor, unit number). */
 async function billableUnits(db: Db) {
   const units = await db.unit.findMany({
+    where: { isActive: true },
     select: {
       id: true, unitNumber: true, floorNumber: true, category: true, configuration: true, occupancy: true,
       carpetAreaSqft: true, builtupAreaSqft: true, agreementAreaSqft: true, billingName: true, billingMobile: true,
@@ -148,7 +149,7 @@ export async function recalculateRun(db: SocietyDb, actor: Actor, runId: string)
       await tx.billLine.deleteMany({ where: { billId: bill.id } })
       if (d.lines.length) await tx.billLine.createMany({ data: d.lines.map((l, i) => ({ societyId: actor.societyId, billId: bill.id, headId: l.headId, name: l.name, amountPaise: l.amountPaise, basis: l.basis, sequence: i })) })
     }
-    // A unit deleted since the draft was made loses its bill with it (cascade); nothing else to remove
+    // A unit on a draft bill cannot be deleted or taken out of use (lib/units.ts), so there is no bill to remove
   }, LONG)
   await audit({ societyId: actor.societyId, userId: actor.userId, entityType: 'billRun', entityId: runId, action: 'recalculated' })
 }

@@ -291,7 +291,7 @@ try {
     }
     $whatsApp = $secrets -contains "GUPSHUP_API_KEY"
     if (-not ($secrets -contains "GEMINI_API_KEY")) { Write-Info "No GEMINI_API_KEY: payment photos are kept, but the details are typed in by hand" }
-    if (-not $whatsApp) { Write-Info "No Gupshup settings: WhatsApp messages are simulated, and the sign-in code is only in the logs" }
+    if (-not $whatsApp) { Write-Info "No Gupshup settings: WhatsApp messages are simulated, and only the platform admin (with the password) can sign in" }
     Write-Ok "Secrets: $(($secrets | ForEach-Object { Get-SecretName $_ }) -join ', ')"
 
     # -- 6. The image -----------------------------------------------------------------

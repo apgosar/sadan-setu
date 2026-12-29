@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowLeft, ArrowRightLeft, Pencil, Trash2 } from 'lucide-react'
+import { ArrowLeft, ArrowRightLeft, Ban, Pencil, Trash2, Undo2 } from 'lucide-react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 import { Alert, Badge, Button, ButtonLink, Card, CardHeader, PageHeader, StatusBadge, Tabs, useConfirm, useToast } from '@/components/ui'
@@ -11,7 +11,7 @@ import UnitForm, { type UnitFormValues } from '@/components/records/UnitForm'
 import UnitLedger, { type LedgerView } from '@/components/billing/UnitLedger'
 import type { SlotOption } from '@/components/records/RecordForm'
 import { tint } from '@/components/building/building-model'
-import { errorMessage, fetchJson } from '@/lib/client/api'
+import { errorMessage, fetchJson, jsonRequest } from '@/lib/client/api'
 import { formatDate, formatRupees } from '@/lib/format'
 import { formatPhone } from '@/lib/phone'
 import { COLOR_MODES, colorStatusLabel, occupancyLabel, rentStatus, transferReasonLabel } from '@/lib/status'
@@ -24,6 +24,7 @@ type Certificate = Rec & { certificateNo: string; holderNames: string[]; status:
 interface Props {
   unit: UnitFormValues & {
     id: string
+    isActive: boolean
     building: { id: string; name: string }
     owners: Rec[]
     certificates: Certificate[]
@@ -41,7 +42,9 @@ interface Props {
   slots: SlotOption[]
   canEdit: boolean
   canTransfer: boolean
-  canDelete: boolean
+  canManage: boolean
+  /** It has bills, payments or a share certificate, so it is taken out of use rather than deleted */
+  hasKeptRecords: boolean
 }
 
 const TABS = ['overview', 'ownership', 'tenancy', 'parking', 'documents', 'ledger'] as const
@@ -52,7 +55,7 @@ const Row = ({ label, children }: { label: string; children: React.ReactNode }) 
 )
 
 /** Everything the society knows about one unit, in tabs. Each list is a RecordSection built from lib/record-kinds.ts. */
-export default function UnitRecord({ unit, health, ledger, canBill, buildings, slots, canEdit, canTransfer, canDelete }: Props) {
+export default function UnitRecord({ unit, health, ledger, canBill, buildings, slots, canEdit, canTransfer, canManage, hasKeptRecords }: Props) {
   const router = useRouter()
   const search = useSearchParams()
   const toast = useToast()
@@ -73,6 +76,17 @@ export default function UnitRecord({ unit, health, ledger, canBill, buildings, s
       await fetchJson(`/api/units/${unit.id}`, { method: 'DELETE' })
       toast.success('Unit deleted')
       router.push('/units')
+    } catch (err) {
+      toast.error(errorMessage(err))
+    }
+  }
+
+  async function setInUse(isActive: boolean) {
+    if (!isActive && !(await confirm({ title: `Mark ${unit.unitNumber} as not in use?`, message: 'It gets no new bills and leaves the building view and the counts. Its records, bills and payments stay, and you can bring it back.', confirmLabel: 'Mark not in use' }))) return
+    try {
+      await fetchJson(`/api/units/${unit.id}`, jsonRequest('PATCH', { isActive }))
+      toast.success(isActive ? `${unit.unitNumber} is back in use` : `${unit.unitNumber} is marked as not in use`)
+      router.refresh()
     } catch (err) {
       toast.error(errorMessage(err))
     }
@@ -102,6 +116,15 @@ export default function UnitRecord({ unit, health, ledger, canBill, buildings, s
           </>
         }
       />
+
+      {!unit.isActive && (
+        <Alert variant="info" className="mb-4">
+          <div className="flex gap-3 items-center justify-between wrap">
+            <span>This unit is not in use: it gets no new bills. Its records and account are kept.</span>
+            {canManage && <Button size="sm" onClick={() => setInUse(true)}><Undo2 /> Bring back into use</Button>}
+          </div>
+        </Alert>
+      )}
 
       <div className="mb-4">
         <Tabs<Tab> active={tab} onChange={chooseTab} label="Unit sections" items={[
@@ -154,9 +177,11 @@ export default function UnitRecord({ unit, health, ledger, canBill, buildings, s
             )}
           </Card>
 
-          {canDelete && (
+          {canManage && unit.isActive && (
             <div className="grid-span-all">
-              <Button variant="danger" size="sm" onClick={deleteUnit}><Trash2 /> Delete unit</Button>
+              {hasKeptRecords
+                ? <Button size="sm" onClick={() => setInUse(false)}><Ban /> Mark as not in use</Button>
+                : <Button variant="danger" size="sm" onClick={deleteUnit}><Trash2 /> Delete unit</Button>}
             </div>
           )}
         </div>

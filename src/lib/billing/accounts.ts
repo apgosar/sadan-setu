@@ -1,4 +1,5 @@
 import type { SocietyDb, SocietyTx } from '@/lib/db'
+import type { InterestRules } from './interest'
 import { buildLedger, daysOverdue, type Ledger } from './ledger'
 
 export { duesStatus, OVERDUE_DAYS } from './ledger'
@@ -11,7 +12,7 @@ export { duesStatus, OVERDUE_DAYS } from './ledger'
 
 type Db = SocietyDb | SocietyTx
 
-export interface BillingSettings { interestRatePercent: number; interestGraceDays: number; openingBalanceDate: Date | null }
+export interface BillingSettings { interest: InterestRules; openingBalanceDate: Date | null }
 
 export interface UnitAccount extends Ledger {
   unitId: string
@@ -19,12 +20,18 @@ export interface UnitAccount extends Ledger {
 }
 
 export async function billingSettings(db: Db, societyId: string): Promise<BillingSettings & { billingCycle: string; billDueDays: number; billPrefix: string; receiptPrefix: string; roundBills: boolean }> {
-  const s = await db.society.findUniqueOrThrow({
-    where: { id: societyId },
-    select: { interestRatePercent: true, interestGraceDays: true, openingBalanceDate: true, billingCycle: true, billDueDays: true, billPrefix: true, receiptPrefix: true, roundBills: true },
-  })
-  return s
+  const [{ interestCapFrom, ...s }, interest] = await Promise.all([
+    db.society.findUniqueOrThrow({
+      where: { id: societyId },
+      select: { interestCapFrom: true, openingBalanceDate: true, billingCycle: true, billDueDays: true, billPrefix: true, receiptPrefix: true, roundBills: true },
+    }),
+    interestTerms(db),
+  ])
+  return { ...s, interest: { terms: interest, capFrom: interestCapFrom } }
 }
+
+/** The society's interest rates, oldest first. */
+export const interestTerms = (db: Db) => db.interestRate.findMany({ orderBy: { fromDate: 'asc' }, select: { id: true, fromDate: true, ratePercent: true, graceDays: true } })
 
 /**
  * The accounts of the given units (all units when `unitIds` is left out) as on `asOf`.
@@ -58,8 +65,7 @@ export async function unitAccounts(db: Db, settings: BillingSettings, opts: { un
       openingDate: settings.openingBalanceDate,
       bills: (billsBy.get(u.id) ?? []).map((b) => ({ ...b, label: b.run.label })),
       payments: paymentsBy.get(u.id) ?? [],
-      ratePercent: settings.interestRatePercent,
-      graceDays: settings.interestGraceDays,
+      interest: settings.interest,
     }, asOf)
     out.set(u.id, { ...ledger, unitId: u.id, daysOverdue: daysOverdue(ledger, asOf) })
   }

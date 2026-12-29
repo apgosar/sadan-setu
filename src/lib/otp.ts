@@ -48,12 +48,11 @@ export async function requestLoginOtp(rawMobile: string, req: HeaderSource): Pro
     throw fail('tooManyRequests', 'Too many codes requested for this number. Wait 15 minutes and try again')
   }
   const maskedMobile = `••••••${mobile.slice(-4)}`
+  // Only a developer's own computer can do without WhatsApp: there the code is written to the server log
+  const canSend = whatsappConfigured() ? !!resolveTemplateId(LOGIN_OTP_TEMPLATE) : process.env.NODE_ENV !== 'production'
+  if (!canSend) throw fail('unavailable', 'Sign-in codes on WhatsApp are not available yet. Sign in with your password, or ask the person who set up your society')
   // Same answer whether or not the number is registered, so the form cannot be used to find out who is an office bearer
   if (!(await signInAllowed(mobile))) return { maskedMobile, simulated: !whatsappConfigured() }
-
-  if (whatsappConfigured() && !resolveTemplateId(LOGIN_OTP_TEMPLATE)) {
-    throw fail('unavailable', 'WhatsApp sign-in is not set up yet. Sign in with your password')
-  }
 
   const code = String(crypto.randomInt(100_000, 1_000_000))
   if (Math.random() < 0.05) {

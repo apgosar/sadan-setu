@@ -6,6 +6,7 @@ import { plain } from '@/lib/plain'
 import { categoryLabel } from '@/lib/status'
 import { floorLabel } from '@/lib/structure'
 import { unitHealth } from '@/lib/unit-health'
+import { KEPT_RECORDS } from '@/lib/units'
 import { billingSettings, unitAccount } from '@/lib/billing/accounts'
 import UnitRecord from './UnitRecord'
 
@@ -27,10 +28,11 @@ export default async function UnitPage({ params }: { params: Promise<{ id: strin
     },
   })
   if (!unit) notFound()
-  const [buildings, slots, account] = await Promise.all([
+  const [buildings, slots, account, keptRecords] = await Promise.all([
     db.building.findMany({ orderBy: [{ sequence: 'asc' }, { name: 'asc' }], select: { id: true, name: true } }),
     db.parkingSlot.findMany({ orderBy: { code: 'asc' }, select: { id: true, code: true, location: true } }),
     billingSettings(db, society.id).then((s) => unitAccount(db, s, id)),
+    db.unit.count({ where: { id, ...KEPT_RECORDS } }),
   ])
   const health = unitHealth({ ...unit, account })
   const ledger = {
@@ -52,7 +54,8 @@ export default async function UnitPage({ params }: { params: Promise<{ id: strin
           slots={slots}
           canEdit={can(role, 'records')}
           canTransfer={can(role, 'transfers')}
-          canDelete={can(role, 'manage')}
+          canManage={can(role, 'manage')}
+          hasKeptRecords={keptRecords > 0}
         />
       </div>
     </>

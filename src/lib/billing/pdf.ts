@@ -5,6 +5,8 @@ import { renderHtmlToPdf } from '@/lib/pdf/renderer'
 import { e, letterhead, page, type SocietyRow } from '@/lib/pdf/society-page'
 import { formatPhone } from '@/lib/phone'
 import { categoryLabel, paymentModeLabel } from '@/lib/status'
+import { billingSettings } from './accounts'
+import { interestOn } from './interest'
 
 /**
  * The maintenance bill and the payment receipt as A4 PDFs, on the society's letterhead. The same PDF is downloaded
@@ -26,19 +28,20 @@ function bankBox(s: SocietyRow) {
 }
 
 export async function loadBillForPdf(db: SocietyDb, societyId: string, billId: string) {
-  const [bill, society] = await Promise.all([
+  const [bill, society, settings] = await Promise.all([
     db.bill.findUnique({
       where: { id: billId },
       include: { lines: { orderBy: { sequence: 'asc' } }, run: { select: { label: true } }, unit: { select: { unitNumber: true, category: true, configuration: true, carpetAreaSqft: true, building: { select: { name: true } } } } },
     }),
     db.society.findUnique({ where: { id: societyId } }),
+    billingSettings(db, societyId),
   ])
   if (!bill || !society) throw fail('notFound', 'Bill not found')
-  return { bill, society }
+  return { bill, society, interest: interestOn(settings.interest, bill.billDate) }
 }
 type BillData = Awaited<ReturnType<typeof loadBillForPdf>>
 
-export function billHtml({ bill, society }: BillData) {
+export function billHtml({ bill, society, interest }: BillData) {
   const u = bill.unit
   const prev = bill.previousBalancePaise
   const rows = bill.lines.map((l, i) => `<tr><td>${i + 1}</td><td>${e(l.name)}${l.basis ? `<div class="basis">${e(l.basis)}</div>` : ''}</td><td class="num">${money(l.amountPaise)}</td></tr>`).join('')
@@ -63,14 +66,14 @@ export function billHtml({ bill, society }: BillData) {
       <tbody>
         ${rows || '<tr><td></td><td>No charges this period</td><td class="num">0.00</td></tr>'}
         <tr class="sub"><td></td><td>Charges for ${e(bill.run.label)}</td><td class="num">${money(bill.chargesPaise)}</td></tr>
-        ${bill.interestPaise ? `<tr><td></td><td>Interest on late payment, at ${society.interestRatePercent}% a year</td><td class="num">${money(bill.interestPaise)}</td></tr>` : ''}
+        ${bill.interestPaise ? `<tr><td></td><td>Interest on late payment</td><td class="num">${money(bill.interestPaise)}</td></tr>` : ''}
         ${prev > 0 ? `<tr><td></td><td>Arrears (unpaid on the bill date)</td><td class="num">${money(prev)}</td></tr>` : prev < 0 ? `<tr><td></td><td>Less: paid in advance</td><td class="num">−${money(-prev)}</td></tr>` : ''}
         <tr class="total"><td></td><td>${bill.totalDuePaise > 0 ? `Total payable by ${formatDate(bill.dueDate)}` : 'Balance in your favour'}</td><td class="num">${money(Math.abs(bill.totalDuePaise))}</td></tr>
       </tbody>
     </table>
     <div class="words">${bill.totalDuePaise > 0 ? e(amountInWords(bill.totalDuePaise / 100)) : ''}</div>
     ${bill.totalDuePaise > 0 ? bankBox(society) : ''}
-    ${society.interestRatePercent > 0 ? `<p class="basis">Interest at ${society.interestRatePercent}% a year is charged on dues not paid by the due date${society.interestGraceDays ? ` (after ${society.interestGraceDays} days' grace)` : ''}.</p>` : ''}
+    ${interest.ratePercent > 0 ? `<p class="basis">Simple interest at ${interest.ratePercent}% a year is charged on dues not paid by the due date${interest.graceDays ? ` (after ${interest.graceDays} days' grace)` : ''}.</p>` : ''}
     ${society.billNote ? `<div class="box note">${e(society.billNote)}</div>` : ''}
     <div class="sign"><span>This is a computer generated bill.</span><span>For <strong>${e(society.name)}</strong><br><br>Hon. Secretary / Treasurer</span></div>`
   return page(`Bill ${bill.number ?? ''}`, body)

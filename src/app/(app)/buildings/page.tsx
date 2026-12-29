@@ -8,7 +8,7 @@ import { plain } from '@/lib/plain'
 
 export default async function BuildingsPage() {
   const { db, role, society } = await pageContext()
-  const buildings = await loadBuildings(db, society.id)
+  const buildings = (await loadBuildings(db, society.id)).map((b) => ({ ...b, units: b.units.filter((u) => u.isActive) }))
   const units = buildings.reduce((n, b) => n + b.units.length, 0)
   return (
     <>

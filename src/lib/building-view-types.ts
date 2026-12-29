@@ -11,6 +11,8 @@ export interface UnitView {
   carpetAreaSqft: number | null
   builtupAreaSqft: number | null
   occupancyType: string
+  /** Off = no longer in use: only in the units list's own filter, and in the dues while it owes */
+  isActive: boolean
   ownerNames: string[]
   ownerMobile: string | null
   certificateNames: string[]

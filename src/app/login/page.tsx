@@ -36,7 +36,7 @@ export default function LoginPage() {
     try {
       const { data } = await fetchJson('/api/login/otp', jsonRequest('POST', { mobile }))
       setCodeSentTo(data.maskedMobile)
-      setInfo(data.simulated ? 'WhatsApp is not connected yet, so the code is in the server log' : `If ${data.maskedMobile} belongs to an office bearer, a code is on its way on WhatsApp`)
+      setInfo(data.simulated ? 'Test mode: WhatsApp is not connected on this computer, so the code is in the server log' : `If ${data.maskedMobile} belongs to an office bearer, a code is on its way on WhatsApp`)
     } catch (err) {
       setError(errorMessage(err))
     } finally {

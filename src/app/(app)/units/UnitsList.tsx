@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
-import { Card, EmptyRow, FilterChips, Input, Table, Td } from '@/components/ui'
+import { Badge, Card, EmptyRow, FilterChips, Input, Table, Td } from '@/components/ui'
 import type { UnitView } from '@/lib/building-view-types'
 import { formatRupees } from '@/lib/format'
 import { colorStatusLabel, occupancyLabel } from '@/lib/status'
@@ -74,7 +74,7 @@ export default function UnitsList({ rows }: { rows: Row[] }) {
           {shown.length === 0 && <EmptyRow colSpan={6}>No units match</EmptyRow>}
           {shown.map((u) => (
             <tr key={u.id} className="row-link" onClick={() => router.push(`/units/${u.id}`)}>
-              <Td label="Unit" lead><Link href={`/units/${u.id}`} className="font-semibold nowrap" onClick={(e) => e.stopPropagation()}>{u.unitNumber}</Link><div className="text-xs text-muted">{u.buildingName}{u.configuration ? ` · ${u.configuration}` : ''}</div></Td>
+              <Td label="Unit" lead><Link href={`/units/${u.id}`} className="font-semibold nowrap" onClick={(e) => e.stopPropagation()}>{u.unitNumber}</Link>{!u.isActive && <> <Badge variant="muted">Not in use</Badge></>}<div className="text-xs text-muted">{u.buildingName}{u.configuration ? ` · ${u.configuration}` : ''}</div></Td>
               <Td label="Owner">{(u.certificateNames.length ? u.certificateNames : u.ownerNames).join(', ') || <span className="text-muted">—</span>}</Td>
               <Td label="Occupancy">{u.tenantNames ? `Tenant: ${u.tenantNames}` : occupancyLabel(u.occupancyType)}</Td>
               <Td label="Parking">{u.parkingSlots.join(', ') || <span className="text-muted">—</span>}</Td>

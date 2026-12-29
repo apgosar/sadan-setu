@@ -36,7 +36,7 @@ export const ROLE_DESCRIPTIONS: Record<Role, string> = {
   SECRETARY: 'Everything in the society, including office bearers and settings',
   TREASURER: 'Unit records, billing and payments',
   COMMITTEE: 'Unit records; sees billing',
-  OFFICE_STAFF: 'Unit records, documents and payment entry',
+  OFFICE_STAFF: 'Unit records and documents; sees billing',
   AUDITOR: 'Read-only access to everything',
 }
 

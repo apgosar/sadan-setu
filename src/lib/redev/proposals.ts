@@ -131,6 +131,7 @@ export type ProposalView = ReturnType<typeof offerTerms>
 /** Every unit, in building and floor order, with the areas an offer is worked out on. */
 export async function compareUnits(db: SocietyDb): Promise<CompareUnit[]> {
   const units = await db.unit.findMany({
+    where: { isActive: true },
     orderBy: [{ building: { sequence: 'asc' } }, { floorNumber: 'asc' }, { unitNumber: 'asc' }],
     select: { id: true, unitNumber: true, category: true, configuration: true, carpetAreaSqft: true, builtupAreaSqft: true, agreementAreaSqft: true, building: { select: { name: true } } },
   })

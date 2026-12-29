@@ -77,7 +77,7 @@ $env:GUPSHUP_TEMPLATE_REDEV_COMPARISON = "<template id>"
 The wording of the four templates to submit to Gupshup is in [`src/lib/whatsapp.ts`](../src/lib/whatsapp.ts).
 
 Until these are set: payment photos are still kept but the details are typed in by hand; WhatsApp messages are only
-simulated, and the sign-in code appears in the Cloud Run logs (password sign-in works as usual).
+simulated, and nobody can sign in with a WhatsApp code: only the platform admin, who has a password, can sign in.
 
 ## Your own address (sadansetu.in)
 

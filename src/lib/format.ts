@@ -55,9 +55,9 @@ export const formatDateTime = (date: DateInput): string => asDate(date).toLocale
 /** Oct 26 */
 export const formatMonthYear = (date: DateInput): string => asDate(date).toLocaleString(LOCALE, { month: 'short', year: '2-digit' })
 
-/** 17 Oct 2026, 03:45 pm: build stamps and log headers */
+/** 17 Oct 2026, 03:45 pm: the change history and build stamps. Indian time wherever it runs (the server is on UTC) */
 export const formatDateTimeLong = (date: DateInput): string =>
-  asDate(date).toLocaleString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+  asDate(date).toLocaleString(LOCALE, { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 
 /**
  * An amount in words under a figure on a form, so the person typing it can check it: 1050000.5 -> "Rupees Ten Lakh Fifty

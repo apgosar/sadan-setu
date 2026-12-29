@@ -149,14 +149,18 @@ async function demoSociety(spec: { code: string; name: string; address: string; 
   // A few unallotted slots
   for (let i = 0; i < 4; i++) await db.parkingSlot.create({ data: { societyId: sid, code: `P${slotNo++}`, location: 'Open', kind: 'CAR', covered: false } })
 
+  // 21% under the old bye-laws, then the 12% limit of the 2026 Rules
+  await db.interestRate.create({ data: { societyId: sid, fromDate: day('2020-04-01'), ratePercent: 21 } })
+  await db.interestRate.create({ data: { societyId: sid, fromDate: day('2026-06-22'), ratePercent: 12 } })
+
   // Typical bill heads (rates a month, in paise), so a bill run can be tried straight away
   const head = (sequence: number, data: Omit<Prisma.BillHeadUncheckedCreateInput, 'societyId' | 'sequence'>) => db.billHead.create({ data: { societyId: sid, sequence, ...data } })
-  const service = await head(1, { name: 'Service charges', method: 'PER_SQFT', ratePaise: 300, areaBasis: 'CARPET' })
-  await head(2, { name: 'Sinking fund', method: 'PER_SQFT', ratePaise: 50, areaBasis: 'CARPET' })
-  await head(3, { name: 'Repairs and maintenance fund', method: 'PER_SQFT', ratePaise: 75, areaBasis: 'CARPET' })
-  await head(4, { name: 'Water charges', method: 'BY_CATEGORY', rates: { FLAT: 30000, SHOP: 50000, OFFICE: 40000 } })
-  await head(5, { name: 'Parking charges', method: 'PER_PARKING_SLOT', ratePaise: 50000 })
-  await head(6, { name: 'Non-occupancy charges', method: 'PERCENT_OF_HEADS', percent: 10, baseHeadIds: [service.id], onlyTenanted: true })
+  const service = await head(1, { name: 'Service charges', purpose: 'SERVICE', method: 'FIXED', ratePaise: 180000 })
+  await head(2, { name: 'Sinking fund', purpose: 'SINKING', method: 'PER_SQFT', ratePaise: 50, areaBasis: 'CARPET' })
+  await head(3, { name: 'Repairs and maintenance fund', purpose: 'REPAIRS', method: 'PER_SQFT', ratePaise: 75, areaBasis: 'CARPET' })
+  await head(4, { name: 'Water charges', purpose: 'WATER', method: 'BY_CATEGORY', rates: { FLAT: 30000, SHOP: 50000, OFFICE: 40000 } })
+  await head(5, { name: 'Parking charges', purpose: 'PARKING', method: 'PER_PARKING_SLOT', ratePaise: 50000 })
+  await head(6, { name: 'Non-occupancy charges', purpose: 'NON_OCCUPANCY', method: 'PERCENT_OF_HEADS', percent: 10, baseHeadIds: [service.id], onlyTenanted: true })
 
   // Three redevelopment offers to compare (sample terms; money in paise)
   await prisma.society.update({ where: { id: sid }, data: { redevMarketRatePaise: 2200000 } })

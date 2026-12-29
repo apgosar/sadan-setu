@@ -8,11 +8,13 @@ import { errorMessage, fetchJson, jsonRequest } from '@/lib/client/api'
 import { formatPaise } from '@/lib/format'
 import { AREA_BASES, computeLines, HEAD_METHODS, headMethodLabel, type BillableUnit, type Head } from '@/lib/billing/heads'
 import { BILLING_CYCLES, cycleMonths } from '@/lib/billing/periods'
+import { headPurpose, HEAD_PURPOSES, sharingWarnings } from '@/lib/billing/sharing-rules'
+import InterestRates, { type RateRow } from './InterestRates'
 import { categoryLabel, UNIT_CATEGORIES } from '@/lib/status'
 
 type PreviewUnit = BillableUnit & { id: string; label: string }
 interface Settings {
-  billingCycle: string; billDueDays: number; interestRatePercent: number; interestGraceDays: number
+  billingCycle: string; billDueDays: number; interestCapFrom: string
   billPrefix: string; receiptPrefix: string; roundBills: boolean; billNote: string; openingBalanceDate: string
 }
 
@@ -32,7 +34,7 @@ function rateText(h: Head, heads: Head[]) {
 }
 
 /** Bill heads (the charges on a bill) and the billing settings, with a sample bill worked out as the heads change. */
-export default function BillingSetup({ heads, units, settings }: { heads: Head[]; units: PreviewUnit[]; settings: Settings }) {
+export default function BillingSetup({ heads, units, settings, rates, billedTo }: { heads: Head[]; units: PreviewUnit[]; settings: Settings; rates: RateRow[]; billedTo: string | null }) {
   const router = useRouter()
   const toast = useToast()
   const confirm = useConfirm()
@@ -41,6 +43,8 @@ export default function BillingSetup({ heads, units, settings }: { heads: Head[]
   const sample = units.find((u) => u.id === sampleId)
   const months = cycleMonths(settings.billingCycle)
   const preview = sample ? computeLines(heads, sample, months, settings.roundBills) : null
+  const warnings = heads.filter((h) => h.isActive).flatMap((h) => sharingWarnings(h, heads).map((text) => ({ key: `${h.id}-${text}`, name: h.name, text })))
+  const unsorted = heads.filter((h) => h.isActive && !h.purpose)
   const configurations = useMemo(() => [...new Set(units.map((u) => u.configuration).filter(Boolean))].sort(), [units])
 
   async function remove(h: Head) {
@@ -69,6 +73,13 @@ export default function BillingSetup({ heads, units, settings }: { heads: Head[]
         <div className="card-intro">
           <CardHeader title="Bill heads" actions={<Button variant="primary" size="sm" onClick={() => setEditing('new')}><Plus /> Add bill head</Button>} />
           <p className="text-sm text-muted mb-3">The charges on every maintenance bill, in this order. Rates are per month; a {BILLING_CYCLES.find((c) => c.value === settings.billingCycle)?.label.split(' ')[0].toLowerCase()} bill charges {months} month{months === 1 ? '' : 's'}.</p>
+          {warnings.length > 0 && (
+            <Alert variant="warning" className="mb-3">
+              Some charges are not shared the way the Maharashtra Rules of June 2026 say. Check with your auditor before the next bills.
+              <ul className="alert-list">{warnings.map((w) => <li key={w.key}><strong>{w.name}:</strong> {w.text}</li>)}</ul>
+            </Alert>
+          )}
+          {unsorted.length > 0 && <Alert variant="info" className="mb-3">{`Choose what these heads are for, so the app can check them against the 2026 Rules: ${unsorted.map((h) => h.name).join(', ')}`}</Alert>}
         </div>
         <Table stack>
           <thead><tr><th>Head</th><th>Worked out</th><th>Rate a month</th><th>Applies to</th><th /></tr></thead>
@@ -76,7 +87,7 @@ export default function BillingSetup({ heads, units, settings }: { heads: Head[]
             {heads.length === 0 && <EmptyRow colSpan={5}>No bill heads yet. Add service charges, sinking fund, repairs fund and the rest</EmptyRow>}
             {heads.map((h, i) => (
               <tr key={h.id}>
-                <Td label="Head" lead className="font-semibold">{h.name} {!h.isActive && <Badge variant="muted">Off</Badge>}</Td>
+                <Td label="Head" lead className="font-semibold">{h.name} {!h.isActive && <Badge variant="muted">Off</Badge>}{h.purpose && !h.name.toLowerCase().includes(headPurpose(h.purpose)!.label.toLowerCase()) && <div className="text-xs text-muted">{headPurpose(h.purpose)!.label}</div>}</Td>
                 <Td label="Worked out">{headMethodLabel(h.method)}</Td>
                 <Td label="Rate a month">{rateText(h, heads)}</Td>
                 <Td label="Applies to">{`${h.categories.length ? h.categories.map(categoryLabel).join(', ') : h.onlyTenanted ? 'Units' : 'All units'}${h.onlyTenanted ? ' given on rent' : ''}`}</Td>
@@ -122,6 +133,7 @@ export default function BillingSetup({ heads, units, settings }: { heads: Head[]
             </>
           )}
         </Card>
+        <InterestRates rates={rates} capFrom={settings.interestCapFrom} billedTo={billedTo} />
         <SettingsForm settings={settings} />
       </div>
 
@@ -164,8 +176,7 @@ function SettingsForm({ settings }: { settings: Settings }) {
           {BILLING_CYCLES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
         </SelectField>
         <TextField label="Days to pay" type="number" min={0} value={String(v.billDueDays)} onChange={(e) => set('billDueDays', Number(e.target.value))} hint="Due date = bill date + these days" />
-        <TextField label="Interest a year (%)" type="number" step="any" min={0} max={21} value={String(v.interestRatePercent)} onChange={(e) => set('interestRatePercent', Number(e.target.value))} hint="Simple interest on late dues; at most 21%" />
-        <TextField label="Grace days" type="number" min={0} value={String(v.interestGraceDays)} onChange={(e) => set('interestGraceDays', Number(e.target.value))} hint="After the due date, before interest starts" />
+        <TextField label="12% limit starts on" type="date" required min="2026-06-18" value={v.interestCapFrom} onChange={(e) => set('interestCapFrom', e.target.value)} hint="The most interest a year under the 2026 Rules, published on 22/06/2026 without a start date: ask your auditor" />
         <TextField label="Old dues owed from" type="date" value={v.openingBalanceDate} onChange={(e) => set('openingBalanceDate', e.target.value)} hint="Interest on old dues runs from here; blank = the first bill date" />
         <TextField label="Bill number prefix" value={v.billPrefix} onChange={(e) => set('billPrefix', e.target.value)} hint={`${v.billPrefix || 'B'}/26-27/0001`} />
         <TextField label="Receipt number prefix" value={v.receiptPrefix} onChange={(e) => set('receiptPrefix', e.target.value)} hint={`${v.receiptPrefix || 'R'}/26-27/0001`} />
@@ -181,14 +192,14 @@ function SettingsForm({ settings }: { settings: Settings }) {
 }
 
 interface HeadValues {
-  name: string; method: string; rate: string; areaBasis: string; rates: Record<string, string>; percent: string
+  name: string; purpose: string; method: string; rate: string; areaBasis: string; rates: Record<string, string>; percent: string
   baseHeadIds: string[]; categories: string[]; onlyTenanted: boolean; isActive: boolean
 }
 
 function HeadForm({ head, heads, configurations, units, months, onClose, onSaved }: { head: Head | null; heads: Head[]; configurations: string[]; units: PreviewUnit[]; months: number; onClose: () => void; onSaved: () => void }) {
   const toast = useToast()
   const [v, setV] = useState<HeadValues>(() => ({
-    name: head?.name ?? '', method: head?.method ?? 'PER_SQFT', rate: rupees(head?.ratePaise), areaBasis: head?.areaBasis ?? 'CARPET',
+    name: head?.name ?? '', purpose: head?.purpose ?? '', method: head?.method ?? 'PER_SQFT', rate: rupees(head?.ratePaise), areaBasis: head?.areaBasis ?? 'CARPET',
     rates: Object.fromEntries(Object.entries(head?.rates ?? {}).map(([k, p]) => [k, rupees(p)])), percent: head?.percent != null ? String(head.percent) : '',
     baseHeadIds: head?.baseHeadIds ?? [], categories: head?.categories ?? [], onlyTenanted: head?.onlyTenanted ?? false, isActive: head?.isActive ?? true,
   }))
@@ -201,18 +212,19 @@ function HeadForm({ head, heads, configurations, units, months, onClose, onSaved
   const bases = heads.filter((h) => h.id !== head?.id && h.method !== 'PERCENT_OF_HEADS')
 
   const body = () => ({
-    name: v.name, method: v.method, rate: v.rate === '' ? null : v.rate, areaBasis: v.areaBasis,
+    name: v.name, purpose: v.purpose, method: v.method, rate: v.rate === '' ? null : v.rate, areaBasis: v.areaBasis,
     rates: Object.fromEntries(Object.entries(v.rates).filter(([, r]) => r !== '')), percent: v.percent === '' ? null : v.percent,
     baseHeadIds: v.baseHeadIds, categories: v.categories, onlyTenanted: v.onlyTenanted, isActive: v.isActive,
   })
 
   // What this head comes to for a few units, as it is being filled in
   const draftHead: Head = {
-    id: head?.id ?? 'new', name: v.name || 'This head', method: v.method, ratePaise: v.rate === '' ? null : Math.round(Number(v.rate) * 100), areaBasis: v.areaBasis,
+    id: head?.id ?? 'new', name: v.name || 'This head', purpose: v.purpose || null, method: v.method, ratePaise: v.rate === '' ? null : Math.round(Number(v.rate) * 100), areaBasis: v.areaBasis,
     rates: Object.fromEntries(Object.entries(v.rates).filter(([, r]) => r !== '').map(([k, r]) => [k, Math.round(Number(r) * 100)])),
     percent: v.percent === '' ? null : Number(v.percent), baseHeadIds: v.baseHeadIds, categories: v.categories, onlyTenanted: v.onlyTenanted, isActive: true, sequence: 999,
   }
   const others = heads.filter((h) => h.id !== head?.id)
+  const warnings = sharingWarnings(draftHead, heads)
   const examples = units.slice(0, 200).map((u) => ({ u, line: computeLines([...others, draftHead], u, 1).lines.find((l) => l.headId === draftHead.id) })).filter((x) => x.line).slice(0, 3)
 
   async function submit(e: FormEvent) {
@@ -236,6 +248,10 @@ function HeadForm({ head, heads, configurations, units, months, onClose, onSaved
       <form id="head-form" onSubmit={submit} className="form-grid">
         {error && <div className="form-span-all"><Alert variant="danger">{error}</Alert></div>}
         <TextField label="Name on the bill" required value={v.name} onChange={(e) => set('name', e.target.value)} placeholder="Service charges" />
+        <SelectField label="What it is for" required value={v.purpose} onChange={(e) => set('purpose', e.target.value)} hint={headPurpose(v.purpose)?.rule || undefined}>
+          <option value="">Choose…</option>
+          {HEAD_PURPOSES.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+        </SelectField>
         <SelectField label="Worked out" value={v.method} onChange={(e) => set('method', e.target.value)} hint={method?.hint}>
           {HEAD_METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
         </SelectField>
@@ -272,6 +288,8 @@ function HeadForm({ head, heads, configurations, units, months, onClose, onSaved
             </div>
           </>
         )}
+
+        {warnings.length > 0 && <div className="form-span-all"><Alert variant="warning">{warnings.join('. ')}. You can still save it: check with your auditor</Alert></div>}
 
         <div className="form-span-all">
           <div className="label-caps mb-2">Applies to (none ticked = every unit)</div>

@@ -10,7 +10,7 @@ export default async function UnitsPage() {
   const rows = buildings.flatMap((b) => b.units.map((u) => ({ ...u, buildingName: b.name })))
   return (
     <>
-      <TopNav title="All Units" subtitle={`${society.name} · ${rows.length} units`} />
+      <TopNav title="All Units" subtitle={`${society.name} · ${rows.filter((u) => u.isActive).length} units`} />
       <div className="admin-content">
         <UnitsList rows={plain(rows)} />
       </div>

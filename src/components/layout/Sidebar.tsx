@@ -1,6 +1,6 @@
 'use client'
 
-import { Building, Building2, Car, ClipboardList, Globe, IndianRupee, LayoutDashboard, ReceiptIndianRupee, Settings, Upload, Users, Wallet } from 'lucide-react'
+import { Building, Building2, Car, ClipboardList, Globe, History, IndianRupee, LayoutDashboard, ReceiptIndianRupee, Settings, Upload, Users, Wallet } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useSession } from 'next-auth/react'
@@ -46,6 +46,7 @@ const NAV_ITEMS = [
       { href: '/setup', label: 'Society Setup', icon: Settings },
       { href: '/import', label: 'Import from Excel', icon: Upload },
       { href: '/office-bearers', label: 'Office Bearers', icon: Users },
+      { href: '/history', label: 'Change History', icon: History },
     ],
   },
   {

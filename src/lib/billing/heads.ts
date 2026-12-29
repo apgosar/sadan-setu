@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { categoryLabel, UNIT_CATEGORIES } from '@/lib/status'
 import { AREA_BASES, areaOf } from '@/lib/unit-area'
+import { HEAD_PURPOSES, type HeadPurpose } from './sharing-rules'
 
 /**
  * Bill heads: the charges on a maintenance bill, set up by each society (nothing about rates is fixed in code).
@@ -9,7 +10,7 @@ import { AREA_BASES, areaOf } from '@/lib/unit-area'
  */
 
 export const HEAD_METHODS = [
-  { value: 'PER_SQFT', label: 'Per sq ft of area', hint: 'Service charges, repairs fund: rate a month × the unit\'s area' },
+  { value: 'PER_SQFT', label: 'Per sq ft of area', hint: 'Insurance, major repairs, sinking fund: rate a month × the unit\'s area' },
   { value: 'FIXED', label: 'Fixed per unit', hint: 'The same amount a month for every unit it applies to' },
   { value: 'BY_CATEGORY', label: 'By unit type', hint: 'A different amount a month for flats, shops, offices …' },
   { value: 'BY_CONFIGURATION', label: 'By configuration', hint: 'A different amount a month for 1 BHK, 2 BHK …' },
@@ -26,6 +27,8 @@ export { AREA_BASES }
 export interface Head {
   id: string
   name: string
+  /** What it is for (lib/billing/sharing-rules.ts); null on heads made before this was asked */
+  purpose: string | null
   method: string
   ratePaise: number | null
   areaBasis: string | null
@@ -130,6 +133,7 @@ const paise = (label: string) => z.coerce.number({ message: `${label} must be an
 export const HeadSchema = z
   .object({
     name: z.string().trim().min(1, 'Name the bill head').max(80, 'The name is too long'),
+    purpose: z.enum(HEAD_PURPOSES.map((p) => p.value) as [HeadPurpose, ...HeadPurpose[]], { message: 'Choose what the charge is for' }),
     method: z.enum(HEAD_METHODS.map((m) => m.value) as [HeadMethod, ...HeadMethod[]], { message: 'Choose how the amount is worked out' }),
     rate: z.union([paise('Rate'), z.null()]).optional(),
     areaBasis: z.enum(['CARPET', 'BUILTUP', 'AGREEMENT']).nullable().optional(),
@@ -151,6 +155,7 @@ export const HeadSchema = z
   })
   .transform((h) => ({
     name: h.name,
+    purpose: h.purpose,
     method: h.method,
     ratePaise: ['PER_SQFT', 'FIXED', 'PER_PARKING_SLOT'].includes(h.method) ? (h.rate ?? null) : null,
     areaBasis: h.method === 'PER_SQFT' ? (h.areaBasis ?? 'CARPET') : null,

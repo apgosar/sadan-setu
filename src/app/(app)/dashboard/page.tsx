@@ -28,6 +28,7 @@ export default async function DashboardPage() {
   const noCertificate = count('NO_CERTIFICATE')
   const toCheck = count('TO_CHECK')
   const owing = count('DUES')
+  const inUse = count('ALL')
   const dues = units.reduce((s, u) => s + Math.max(u.duesPaise, 0), 0)
   const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
@@ -51,11 +52,11 @@ export default async function DashboardPage() {
           </Card>
         ) : (
           <div className="grid grid-tiles gap-4">
-            <StatCard href="/buildings" label="Units" value={units.length} icon={<Home />} note={plural(buildings.length, 'building')} />
-            <StatCard href="/units?show=TENANTED" label="Tenanted" value={tenanted} icon={<Users />} note={`${units.length ? Math.round((tenanted / units.length) * 100) : 0}% of units`} />
+            <StatCard href="/buildings" label="Units" value={inUse} icon={<Home />} note={plural(buildings.length, 'building')} />
+            <StatCard href="/units?show=TENANTED" label="Tenanted" value={tenanted} icon={<Users />} note={`${inUse ? Math.round((tenanted / inUse) * 100) : 0}% of units`} />
             <StatCard href="/units?show=RENT_EXPIRED" label="Rent agreement expired or missing" value={rentProblems} icon={<CalendarX />}
               tone={rentProblems > 0 ? 'warning' : undefined} note={rentExpiring > 0 ? `${rentExpiring} more ${rentExpiring === 1 ? 'expires' : 'expire'} in 30 days` : 'none expiring in 30 days'} />
-            <StatCard href={noCertificate > 0 ? '/units?show=NO_CERTIFICATE' : '/units'} label="Share certificates" value={`${units.length - noCertificate}/${units.length}`} icon={<FileBadge />}
+            <StatCard href={noCertificate > 0 ? '/units?show=NO_CERTIFICATE' : '/units'} label="Share certificates" value={`${inUse - noCertificate}/${inUse}`} icon={<FileBadge />}
               tone={noCertificate > 0 ? 'warning' : undefined} note={noCertificate > 0 ? `${noCertificate} not recorded` : 'all recorded'} />
             <StatCard href="/units?show=TO_CHECK" label="Units to check" value={toCheck} icon={<CircleAlert />}
               tone={toCheck > 0 ? 'warning' : undefined} note={toCheck > 0 ? 'records incomplete' : 'all records complete'} />

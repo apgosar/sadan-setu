@@ -43,6 +43,10 @@ describe('what each office bearer may change', () => {
     expect(can('TREASURER', 'redevelopment')).toBe(false)
     expect(can('OFFICE_STAFF', 'redevelopment')).toBe(false)
   })
+  it('shows the change history to the managers, the Treasurer and the auditor', () => {
+    for (const role of ['CHAIRMAN', 'SECRETARY', 'TREASURER', 'AUDITOR']) expect(canAccessPath(role, '/history')).toBe(true)
+    for (const role of ['COMMITTEE', 'OFFICE_STAFF']) expect(canAccessPath(role, '/history')).toBe(false)
+  })
   it('lets the office staff keep unit records', () => {
     expect(can('OFFICE_STAFF', 'records')).toBe(true)
   })
