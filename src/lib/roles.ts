@@ -17,7 +17,7 @@ export const ROLE_LABELS: Record<Role, string> = {
   TREASURER: 'Treasurer',
   COMMITTEE: 'Committee member',
   OFFICE_STAFF: 'Office staff',
-  AUDITOR: 'Auditor (view only)',
+  AUDITOR: 'Auditor',
 }
 
 export const ROLE_BADGES: Record<Role, string> = {
@@ -37,7 +37,7 @@ export const ROLE_DESCRIPTIONS: Record<Role, string> = {
   TREASURER: 'Unit records, billing and payments',
   COMMITTEE: 'Unit records; sees billing',
   OFFICE_STAFF: 'Unit records and documents; sees billing',
-  AUDITOR: 'Read-only access to everything',
+  AUDITOR: 'Sees everything and raises audit points; changes nothing else',
 }
 
 export const isRole = (value: unknown): value is Role => typeof value === 'string' && (ROLES as readonly string[]).includes(value)

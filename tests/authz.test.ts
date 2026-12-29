@@ -47,6 +47,13 @@ describe('what each office bearer may change', () => {
     for (const role of ['CHAIRMAN', 'SECRETARY', 'TREASURER', 'AUDITOR']) expect(canAccessPath(role, '/history')).toBe(true)
     for (const role of ['COMMITTEE', 'OFFICE_STAFF']) expect(canAccessPath(role, '/history')).toBe(false)
   })
+  it('lets the auditor raise audit points but not touch the accounts', () => {
+    expect(can('AUDITOR', 'audit')).toBe(true)
+    expect(can('AUDITOR', 'accounts')).toBe(false)
+    expect(can('COMMITTEE', 'accounts')).toBe(false)
+    expect(canAccessPath('AUDITOR', '/vouchers')).toBe(true)
+    expect(canAccessPath('AUDITOR', '/vouchers/new')).toBe(false)
+  })
   it('lets the office staff keep unit records', () => {
     expect(can('OFFICE_STAFF', 'records')).toBe(true)
   })

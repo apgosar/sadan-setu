@@ -68,6 +68,21 @@ a real database. Nested relation writes are outside the extension, so they are n
 Every report and register is a `ReportTable` (columns, rows, notes) made by one function in `src/lib/reports/`, listed
 in `REPORTS`. The page, the Excel file and the PDF come from the table, so a new report needs no screen of its own.
 
+## Accounts and audit
+
+- **One set of numbers.** Members' bills and payments are not copied into the accounts: `loadBooks()` in
+  `src/lib/accounts/books.ts` works them into double entry from their own tables, beside the vouchers people make. So the
+  books always agree with the units' accounts. Debit is positive, credit negative; each entry adds up to nil.
+- **Accounts** (`Account`) start from `DEFAULT_CHART`. Those with a `systemKey` are posted to by the app: a bill head goes
+  to the account of its purpose (sinking and repairs to their funds, not to income) unless the society chose another.
+- **Opening balances** are the society's to enter. When they do not agree the difference is shown in every statement; it
+  is never hidden in another account.
+- **Vouchers** are not edited: cancelled with a reason, and made again. A year is **locked** after its audit
+  (`Society.booksLockedTo`); `assertUnlocked` / `assertOpeningsUnlocked` guard every write that would change it, bills
+  and payments included. A new write that affects the books must call one of them.
+- No closing entries: income and expenses start from nil each 1 April and `balancesAt()` moves what is left over.
+- **Audit points** are the one thing an auditor writes. The auditor's file is every report in `AUDIT_PACK` as one Excel file.
+
 ## The office: deadlines, letters, meetings
 
 - **Deadlines** start from the standard list (`STANDARD_DEADLINES`), which the society picks from and can change. Doing a
@@ -117,6 +132,10 @@ in `REPORTS`. The page, the Excel file and the PDF come from the table, so a new
 | Unit record kinds | `RECORD_KINDS`, `recordSchema`, `parseDate` | `src/lib/record-kinds.ts` |
 | Write unit records | `createRecord` / `updateRecord` / `deleteRecord` | `src/lib/records.ts` |
 | Share certificate transfer | `recordTransfer` | `src/lib/share-transfer.ts` |
+| The society's books, balances on a day | `loadBooks`, `balancesAt`, `movement` | `src/lib/accounts/books.ts` |
+| Chart of accounts, locking a year | `DEFAULT_CHART`, `createAccount`, `lockBooks`, `assertUnlocked` | `src/lib/accounts/{chart,manage,lock}.ts` |
+| Vouchers, audit points | `createVoucher`, `cancelVoucher`, `actOnAuditPoint` | `src/lib/accounts/` |
+| Names of people by id | `peopleNames` | `src/lib/office-bearers.ts` |
 | Unit warnings and colours | `unitHealth`, `UNIT_HEALTH_INCLUDE` | `src/lib/unit-health.ts` |
 | Building view data | `loadBuildings(db)` | `src/lib/building-view.ts` |
 | Building view (3D / table) | `BuildingViewer` | `src/components/building/` |

@@ -8,14 +8,15 @@ import { Button, ButtonLink, SelectField, TextField } from '@/components/ui'
 interface Year { label: string; from: string; to: string }
 
 /** The dates a report is for, and its Excel and PDF buttons. The files are of the dates shown, not of unapplied ones. */
-export default function ReportControls({ report, takes, from, to, years }: { report: string; takes: 'period' | 'date' | 'nothing'; from: string; to: string; years: Year[] }) {
+export default function ReportControls({ report, takes, from, to, years, account }: { report: string; takes: 'period' | 'date' | 'nothing'; from: string; to: string; years: Year[]; account?: string }) {
   const router = useRouter()
   const [v, setV] = useState({ from, to })
   const [busy, setBusy] = useState(false)
+  const only = account ? `&account=${account}` : ''
   const query = takes === 'nothing' ? '' : takes === 'date' ? `to=${to}` : `from=${from}&to=${to}`
   const go = (next: { from: string; to: string }) => {
     setBusy(true); setV(next)
-    router.push(`/reports/${report}?${takes === 'date' ? `to=${next.to}` : `from=${next.from}&to=${next.to}`}`)
+    router.push(`/reports/${report}?${takes === 'date' ? `to=${next.to}` : `from=${next.from}&to=${next.to}`}${only}`)
     setBusy(false)
   }
   const year = years.find((y) => y.from === from && y.to === to)
@@ -38,8 +39,8 @@ export default function ReportControls({ report, takes, from, to, years }: { rep
         </form>
       )}
       <div className="flex gap-2 wrap">
-        <ButtonLink variant="primary" href={`/api/reports/${report}?format=xlsx&${query}`} download><FileSpreadsheet /> Excel</ButtonLink>
-        <ButtonLink href={`/api/reports/${report}?format=pdf&${query}`} target="_blank" rel="noreferrer"><FileText /> PDF</ButtonLink>
+        <ButtonLink variant="primary" href={`/api/reports/${report}?format=xlsx&${query}${only}`} download><FileSpreadsheet /> Excel</ButtonLink>
+        <ButtonLink href={`/api/reports/${report}?format=pdf&${query}${only}`} target="_blank" rel="noreferrer"><FileText /> PDF</ButtonLink>
       </div>
     </div>
   )

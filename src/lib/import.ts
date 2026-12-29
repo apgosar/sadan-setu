@@ -1,4 +1,5 @@
 import ExcelJS from 'exceljs'
+import { assertOpeningsUnlocked } from '@/lib/accounts/lock'
 import { audit } from '@/lib/audit'
 import { transaction, type SocietyDb, type SocietyTx } from '@/lib/db'
 import { fail } from '@/lib/errors'
@@ -199,6 +200,7 @@ async function importRow(tx: SocietyTx, societyId: string, buildingId: string, r
     occupancy: r.occupancy, openingBalancePaise: r.duesPaise, billingMobile: r.owners[0]?.mobile ?? undefined,
   }
   const existing = await tx.unit.findFirst({ where: { buildingId, unitNumber: r.unitNumber } })
+  if (r.duesPaise !== (existing?.openingBalancePaise ?? 0)) await assertOpeningsUnlocked(tx, societyId)
   const unit = existing
     ? await tx.unit.update({ where: { id: existing.id }, data: unitData })
     : await tx.unit.create({ data: { ...unitData, societyId, buildingId, unitNumber: r.unitNumber } })

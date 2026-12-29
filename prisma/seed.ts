@@ -16,6 +16,10 @@ import { addStandardDeadlines } from '../src/lib/office/deadlines'
 import { addMonths, nextOn, STANDARD_DEADLINES } from '../src/lib/office/standard-deadlines'
 import { actOnLetter, createLetter } from '../src/lib/office/letters'
 import { actOnMeeting, createMeeting, updateItem } from '../src/lib/office/meetings'
+import { AccountSchema, setBooksStart, setHeadAccount, updateAccount } from '../src/lib/accounts/manage'
+import { createAuditPoint, actOnAuditPoint } from '../src/lib/accounts/audit-points'
+import { createVoucher, VoucherSchema } from '../src/lib/accounts/vouchers'
+import { loadBooks, yearStart } from '../src/lib/accounts/books'
 import { importStatement } from '../src/lib/billing/bank'
 import { scopedTo } from '../src/lib/tenancy'
 
@@ -63,6 +67,46 @@ async function demoBilling(societyId: string, userId: string, seed: number) {
     statement.push([slash(month(back, 7)), 'ACH D- ELECTRICITY COMMON METER', '', '18450.00', ''], [slash(month(back, 28)), 'SAVINGS INTEREST', '', '', '1240.00'])
   }
   await importStatement(db, actor, Buffer.from(statement.map((row) => row.join(',')).join('\n')))
+}
+
+/** The books from 1 April with balances that agree, the society's costs, and two questions from the auditor. */
+async function demoAccounts(societyId: string, userId: string, auditorId: string) {
+  const db = societyDb(societyId)
+  const actor = { societyId, userId }
+  const start = yearStart(new Date())
+  await setBooksStart(db, actor, start)
+  const accounts = await db.account.findMany()
+  const id = (name: string) => accounts.find((a) => a.name === name)!.id
+  const opening = async (name: string, rupees: number) => {
+    const a = accounts.find((x) => x.name === name)!
+    await updateAccount(db, actor, a.id, AccountSchema.parse({ name, type: a.type, heading: a.heading, moneyKind: a.moneyKind, opening: rupees }))
+  }
+  for (const [name, rupees] of [['Members\' share capital', 30500], ['Reserve fund', 412000], ['Sinking fund', 1865000], ['Repairs and maintenance fund', 640000], ['Bank account', 486250], ['Cash in hand', 4200], ['Fixed deposits', 2650000], ['Deposits given', 38000]] as const) await opening(name, rupees)
+  // What the assets are above the funds is what earlier years left over
+  await opening('Income and expenditure account', (await loadBooks(db, societyId))!.differencePaise / 100)
+
+  const pay = (day: Date, spentOn: string, party: string, rupees: number, narration: string, extra: Record<string, unknown> = {}, tds = 0) => createVoucher(db, actor, VoucherSchema.parse({
+    kind: 'PAYMENT', voucherDate: day, party, narration, lines: [{ accountId: id(spentOn), debit: rupees }, ...(tds ? [{ accountId: id('TDS payable'), credit: tds }] : []), { accountId: id('Bank account'), credit: rupees - tds }], ...extra,
+  }))
+  const electricity = await db.bankEntry.findMany({ where: { narration: { contains: 'ELECTRICITY' } }, orderBy: { entryDate: 'asc' } })
+  for (const e of electricity) await pay(e.entryDate, 'Electricity', 'Adani Electricity', -Number(e.amountPaise) / 100, 'Common meter', { bankEntryId: e.id })
+  const today = new Date(new Date().toISOString().slice(0, 10))
+  for (const back of [2, 1]) {
+    const day = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - back, 25))
+    if (day < start) continue
+    await pay(day, 'Security', 'Raksha Security Services', 46000, 'Guards for the month', { reference: `N${back}45201187` }, 920)
+    await pay(day, 'Housekeeping', 'Swachh Services', 21500, 'Housekeeping for the month')
+    await pay(day, 'Lift maintenance', 'Otis Elevator Company', 9440, 'Maintenance contract')
+  }
+  await createVoucher(db, actor, VoucherSchema.parse({ kind: 'CONTRA', voucherDate: today, narration: 'Cash for small expenses', lines: [{ accountId: id('Cash in hand'), debit: 5000 }, { accountId: id('Bank account'), credit: 5000 }] }))
+  const head = await db.billHead.findFirst({ where: { purpose: null } })
+  if (head) await setHeadAccount(db, actor, { headId: head.id, accountId: id('Other income') })
+
+  const year = `${String((start.getUTCFullYear() - 1) % 100)}-${String(start.getUTCFullYear() % 100)}`
+  const auditor = { societyId, userId: auditorId }
+  const bill = await createAuditPoint(db, auditor, { year, title: 'No bill for terrace waterproofing', details: 'Payment of ₹1,18,000 in January has no invoice on file.' })
+  await actOnAuditPoint(db, actor, bill.id, { action: 'reply', reply: 'The contractor has sent a copy of the invoice. It is uploaded with this point.' }, true)
+  await createAuditPoint(db, auditor, { year, title: 'Fixed deposit receipts not seen', details: null })
 }
 
 /** Deadlines, meetings and letters, as an office would have them half way through the year. */
@@ -266,6 +310,7 @@ async function main() {
     buildings: [{ name: 'Main', totalFloors: 6, unitsPerFloor: 2, configuration: '3BHK', carpetAreaSqft: 1150 }],
   })
   await demoBilling(shanti.id, treasurer.id, 11)
+  await demoAccounts(shanti.id, treasurer.id, auditor.id)
   await demoOffice(shanti.id, secretary.id)
   await prisma.user.update({ where: { id: secretary.id }, data: { lastSocietyId: shanti.id } })
 

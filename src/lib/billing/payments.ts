@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { assertUnlocked } from '@/lib/accounts/lock'
 import { audit } from '@/lib/audit'
 import { transaction, type SocietyDb } from '@/lib/db'
 import { fail } from '@/lib/errors'
@@ -65,6 +66,7 @@ export async function recordPayment(db: SocietyDb, actor: Actor, input: PaymentI
   }
   const settings = await billingSettings(db, actor.societyId)
   const paidOn = dayOf(input.paidOn)
+  await assertUnlocked(db, actor.societyId, paidOn)
   const fy = financialYear(paidOn)
 
   const payment = await transaction(db, async (tx) => {
@@ -101,6 +103,7 @@ export async function setPaymentStatus(db: SocietyDb, actor: Actor, id: string, 
   if (!payment) throw fail('notFound', 'Payment not found')
   if (payment.status !== 'RECORDED') throw fail('invalid', 'This payment is already marked as bounced or reversed')
   if (input.status === 'BOUNCED' && payment.mode !== 'CHEQUE') throw fail('invalid', 'Only a cheque can bounce. Use Reverse for other payments')
+  await assertUnlocked(db, actor.societyId, dayOf(input.date) > payment.paidOn ? dayOf(input.date) : payment.paidOn)
   const updated = await transaction(db, async (tx) => {
     // Entered by mistake: its line of the bank statement is free to be matched again. A bounced cheque keeps its line
     if (input.status === 'REVERSED') await tx.bankEntry.updateMany({ where: { paymentId: id }, data: { paymentId: null, status: 'UNMATCHED' } })

@@ -3,7 +3,7 @@
 import { Upload } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
-import { Alert, Button, Card, EmptyRow, EmptyState, FilterChips, Input, Modal, PageHeader, SelectField, StatCard, StatusBadge, Table, Td, TextField, cn, useToast } from '@/components/ui'
+import { Alert, Button, ButtonLink, Card, EmptyRow, EmptyState, FilterChips, Input, Modal, PageHeader, SelectField, StatCard, StatusBadge, Table, Td, TextField, cn, useToast } from '@/components/ui'
 import { errorMessage, fetchJson, jsonRequest } from '@/lib/client/api'
 import { formatDate, formatPaise } from '@/lib/format'
 import { PAYMENT_MODES, referenceLabel } from '@/lib/status'
@@ -13,13 +13,14 @@ interface Entry {
   mode: string; foundReference: string | null
   /** Payments already recorded that look like this entry */
   payments: { id: string; label: string }[]
+  vouchers: { id: string; label: string }[]
   /** Units that may have paid it */
   units: { unitId: string; reason: string }[]
 }
 type Show = 'open' | 'out' | 'matched' | 'ignored'
 
 /** The bank statement beside the payments recorded here: what is matched, and what still needs a payment or an explanation. */
-export default function BankEntries({ entries, units, loaded, waiting }: { entries: Entry[]; units: { id: string; label: string }[]; loaded: { from: string; to: string; count: number } | null; waiting: number }) {
+export default function BankEntries({ entries, units, loaded, waiting, books }: { entries: Entry[]; units: { id: string; label: string }[]; loaded: { from: string; to: string; count: number } | null; waiting: number; /** The accounts are set up, so an entry can go into the books */ books: boolean }) {
   const router = useRouter()
   const toast = useToast()
   const input = useRef<HTMLInputElement>(null)
@@ -101,7 +102,7 @@ export default function BankEntries({ entries, units, loaded, waiting }: { entri
           </div>
           <Card flush>
             <Table stack>
-              <thead><tr><th>Date</th><th>Bank&apos;s description</th><th className="text-right">Amount</th><th>{show === 'open' ? 'Looks like' : 'What it is'}</th><th /></tr></thead>
+              <thead><tr><th>Date</th><th>Bank&apos;s description</th><th className="text-right">Amount</th><th>{show === 'open' || show === 'out' ? 'Looks like' : 'What it is'}</th><th /></tr></thead>
               <tbody>
                 {shown.length === 0 && <EmptyRow colSpan={5}>{show === 'open' ? 'Everything received is matched' : 'Nothing here'}</EmptyRow>}
                 {shown.map((e) => (
@@ -112,11 +113,13 @@ export default function BankEntries({ entries, units, loaded, waiting }: { entri
                     <Td label={show === 'open' ? 'Looks like' : 'What it is'}>
                       {e.status !== 'UNMATCHED' ? <><StatusBadge kind="bank" status={e.status} /> {e.matchedWith ?? e.note}</>
                         : e.payments.length > 0 ? e.payments.map((p) => <div key={p.id}><Button size="sm" disabled={busy === e.id} onClick={() => act(e.id, { action: 'match', paymentId: p.id }, 'Matched')}>Match {p.label}</Button></div>)
+                          : e.vouchers.length > 0 ? e.vouchers.map((v) => <div key={v.id}><Button size="sm" disabled={busy === e.id} onClick={() => act(e.id, { action: 'matchVoucher', voucherId: v.id }, 'Matched')}>Match {v.label}</Button></div>)
                           : e.units.length > 0 ? <span className="text-sm">{unitLabel(e.units[0].unitId)}<span className="text-xs text-muted"> · {e.units[0].reason}</span></span> : '—'}
                     </Td>
                     <Td label="">
                       <span className="flex gap-1 wrap">
                         {e.status === 'UNMATCHED' && e.amountPaise > 0 && <Button size="sm" variant="primary" onClick={() => setOpen({ entry: e, as: 'payment' })}>Record payment</Button>}
+                        {e.status === 'UNMATCHED' && books && <ButtonLink size="sm" variant={e.amountPaise < 0 ? 'primary' : 'secondary'} href={`/vouchers/new?entry=${e.id}`}>{e.amountPaise < 0 ? 'Make voucher' : 'Other receipt'}</ButtonLink>}
                         {e.status === 'UNMATCHED' && <Button size="sm" variant="ghost" onClick={() => setOpen({ entry: e, as: 'ignore' })}>Set aside</Button>}
                         {e.status !== 'UNMATCHED' && <Button size="sm" variant="ghost" loading={busy === e.id} onClick={() => act(e.id, { action: 'undo' }, 'Put back to match')}>Undo</Button>}
                       </span>

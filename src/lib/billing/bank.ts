@@ -157,6 +157,13 @@ export const unlinkedPayments = (db: SocietyDb) => db.payment.findMany({
   select: { id: true, amountPaise: true, paidOn: true, reference: true, mode: true, receiptNo: true, payerName: true, unit: { select: { unitNumber: true } } },
 })
 
+const VOUCHER_FOR_MATCH = { lines: { select: { amountPaise: true, account: { select: { moneyKind: true } } } }, bankEntry: { select: { id: true } } } as const
+/** What a voucher adds to the bank accounts (minus: money out) */
+const bankMove = (v: { lines: { amountPaise: bigint; account: { moneyKind: string | null } }[] }) => v.lines.filter((l) => l.account.moneyKind === 'BANK').reduce((s, l) => s + l.amountPaise, BigInt(0))
+/** Vouchers through the bank that have no line of the statement yet */
+export const unlinkedVouchers = async (db: SocietyDb) => (await db.voucher.findMany({ where: { status: 'POSTED', bankEntry: { is: null }, kind: { not: 'JOURNAL' } }, orderBy: { voucherDate: 'desc' }, take: 2000, include: VOUCHER_FOR_MATCH }))
+  .map((v) => ({ id: v.id, number: v.number, party: v.party, paidOn: v.voucherDate, amountPaise: Number(bankMove(v)), reference: v.reference, mode: 'OTHER' })).filter((v) => v.amountPaise)
+
 /** Matches every unmatched receipt whose amount and reference are those of exactly one payment. Returns how many. */
 export async function autoMatch(db: SocietyDb): Promise<number> {
   const [entries, payments] = await Promise.all([
@@ -190,6 +197,7 @@ export async function importStatement(db: SocietyDb, actor: Actor, buffer: Buffe
 
 export const BankEntryActionSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('match'), paymentId: z.string().min(1, 'Choose the payment') }),
+  z.object({ action: z.literal('matchVoucher'), voucherId: z.string().min(1, 'Choose the voucher') }),
   z.object({ action: z.literal('ignore'), note: z.string().trim().min(3, 'Say what this entry is').max(200, 'Keep the note to 200 characters') }),
   z.object({ action: z.literal('undo') }),
 ])
@@ -199,9 +207,16 @@ export async function updateBankEntry(db: SocietyDb, actor: Actor, id: string, i
   const entry = await db.bankEntry.findUnique({ where: { id } })
   if (!entry) throw fail('notFound', 'Bank entry not found')
   const done = await transaction(db, async (tx) => {
-    if (input.action === 'undo') return tx.bankEntry.update({ where: { id }, data: { status: 'UNMATCHED', paymentId: null, note: null } })
+    if (input.action === 'undo') return tx.bankEntry.update({ where: { id }, data: { status: 'UNMATCHED', paymentId: null, voucherId: null, note: null } })
     if (entry.status !== 'UNMATCHED') throw fail('conflict', 'This bank entry is already dealt with. Reload the page')
     if (input.action === 'ignore') return tx.bankEntry.update({ where: { id }, data: { status: 'IGNORED', note: input.note } })
+    if (input.action === 'matchVoucher') {
+      const v = await tx.voucher.findUnique({ where: { id: input.voucherId }, include: VOUCHER_FOR_MATCH })
+      if (!v || v.status !== 'POSTED') throw fail('invalid', 'Choose a voucher that is in the books')
+      if (v.bankEntry) throw fail('conflict', 'That voucher is already matched with another bank entry')
+      if (bankMove(v) !== entry.amountPaise) throw fail('invalid', 'The voucher and the bank entry are of different amounts')
+      return tx.bankEntry.update({ where: { id }, data: { status: 'MATCHED', voucherId: v.id } })
+    }
     const payment = await tx.payment.findUnique({ where: { id: input.paymentId }, include: { bankEntry: { select: { id: true } } } })
     if (!payment || payment.status !== 'RECORDED') throw fail('invalid', 'Choose a recorded payment of this society')
     if (payment.bankEntry) throw fail('conflict', 'That payment is already matched with another bank entry')

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { assertUnlocked } from '@/lib/accounts/lock'
 import { audit } from '@/lib/audit'
 import { transaction, type SocietyDb, type SocietyTx } from '@/lib/db'
 import { fail } from '@/lib/errors'
@@ -76,6 +77,7 @@ export async function createRun(db: SocietyDb, actor: Actor, input: z.infer<type
   const period = periodFor(settings.billingCycle, input.periodStart)
   const billDate = dayOf(input.billDate)
   const dueDate = dayOf(input.dueDate)
+  await assertUnlocked(db, actor.societyId, billDate)
 
   const [openDraft, clash, lastIssued] = await Promise.all([
     db.billRun.findFirst({ where: { status: 'DRAFT' }, select: { label: true } }),
@@ -189,6 +191,7 @@ export async function updateBillLines(db: SocietyDb, actor: Actor, billId: strin
  */
 export async function issueRun(db: SocietyDb, actor: Actor, runId: string) {
   const run = await draftRun(db, runId)
+  await assertUnlocked(db, actor.societyId, run.billDate)
   const settings = await billingSettings(db, actor.societyId)
   const accounts = await unitAccounts(db, settings, { asOf: run.billDate, excludeRunId: run.id })
   const units = await billableUnits(db)

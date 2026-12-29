@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import type { ReactNode } from 'react'
 import { Card, EmptyRow, Table, Td, cn } from '@/components/ui'
 import { cellText, isNumeric, totalsOf, type ReportTable as Report } from '@/lib/reports/table'
 
@@ -19,7 +20,7 @@ export default function ReportTable({ table, limit }: { table: Report; limit?: n
                 const text = cellText(c, r.cells[c.key])
                 return (
                   <Td key={c.key} label={c.label} lead={j === 0} className={cn(isNumeric(c) && 'text-right amount', (!text || (isNumeric(c) && Number(r.cells[c.key]) === 0)) && j > 0 && 'report-blank')}>
-                    {j === 0 && r.href ? <Link href={r.href} className="font-semibold">{text}</Link> : text}
+                    {j === 0 && r.href ? <RowLink href={r.href}>{text}</RowLink> : text}
                   </Td>
                 )
               })}
@@ -36,4 +37,10 @@ export default function ReportTable({ table, limit }: { table: Report; limit?: n
       {!!table.notes?.length && <div className="text-xs text-muted p-4">{table.notes.map((n) => <p key={n}>{n}</p>)}</div>}
     </Card>
   )
+}
+
+/** A file (a receipt's PDF) opens in its own tab, and is not fetched ahead as a page would be */
+function RowLink({ href, children }: { href: string; children: ReactNode }) {
+  if (href.startsWith('/api/')) return <a href={href} target="_blank" rel="noreferrer" className="font-semibold">{children}</a>
+  return <Link href={href} className="font-semibold">{children}</Link>
 }

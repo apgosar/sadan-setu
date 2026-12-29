@@ -16,6 +16,10 @@ export const PERMISSIONS = {
   billing: ['PLATFORM', 'CHAIRMAN', 'SECRETARY', 'TREASURER'],
   /** Redevelopment proposals: add and change them, the market rate, send the comparison to the committee. */
   redevelopment: ['PLATFORM', 'CHAIRMAN', 'SECRETARY', 'COMMITTEE'],
+  /** The society's books: accounts, vouchers, locking a year. */
+  accounts: ['PLATFORM', 'CHAIRMAN', 'SECRETARY', 'TREASURER'],
+  /** Raise and close audit points: the one thing the auditor writes. */
+  audit: ['PLATFORM', 'CHAIRMAN', 'SECRETARY', 'TREASURER', 'AUDITOR'],
   /** The society's office: meetings, letters and the deadline list. */
   office: ['PLATFORM', 'CHAIRMAN', 'SECRETARY', 'TREASURER', 'COMMITTEE', 'OFFICE_STAFF'],
   /** The change history: who changed what. */
@@ -39,6 +43,7 @@ const PAGE_RULES: ReadonlyArray<readonly [RegExp, Permission]> = [
   [/^\/platform(\/|$)/, 'platform'],
   [/^\/(setup|office-bearers|import)(\/|$)/, 'manage'],
   [/^\/(billing\/settings|payments\/new|bank)(\/|$)/, 'billing'],
+  [/^\/vouchers\/new(\/|$)/, 'accounts'],
   [/^\/redevelopment\/new(\/|$)/, 'redevelopment'],
   [/^\/history(\/|$)/, 'history'],
 ]

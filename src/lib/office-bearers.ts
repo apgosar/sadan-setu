@@ -70,3 +70,9 @@ export async function createSociety(actorId: string, input: z.output<typeof NewS
   await audit({ societyId: society.id, userId: actorId, entityType: 'society', entityId: society.id, action: 'created', newValues: input.society })
   return society
 }
+
+/** Names of the people who did something, by their id; someone whose sign-in is gone is "Someone" */
+export async function peopleNames(ids: (string | null)[]): Promise<(id: string | null) => string> {
+  const users = await prisma.user.findMany({ where: { id: { in: ids.filter((id): id is string => !!id) } }, select: { id: true, name: true } })
+  return (id) => users.find((u) => u.id === id)?.name ?? 'Someone'
+}

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { route, fail } from '@/lib/route'
+import { assertOpeningsUnlocked } from '@/lib/accounts/lock'
 import { audit } from '@/lib/audit'
 import { UnitSchema, unitColumns } from '@/lib/structure'
 import { deleteUnit, setUnitInUse } from '@/lib/units'
@@ -9,6 +10,7 @@ export const PUT = route<{ id: string }>('records', async ({ db, user, params, b
   const existing = await db.unit.findUnique({ where: { id: params.id } })
   if (!existing) throw fail('notFound', 'Unit not found')
   if (!(await db.building.findUnique({ where: { id: data.buildingId } }))) throw fail('invalid', 'Choose a building of this society')
+  if (unitColumns(data).openingBalancePaise !== existing.openingBalancePaise) await assertOpeningsUnlocked(db, user.societyId)
   const unit = await db.unit.update({ where: { id: params.id }, data: unitColumns(data) })
   await audit({ societyId: user.societyId, userId: user.id, entityType: 'unit', entityId: params.id, action: 'updated', oldValues: existing, newValues: unitColumns(data) })
   return Response.json({ success: true, data: unit })

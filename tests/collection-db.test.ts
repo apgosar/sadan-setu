@@ -1,5 +1,6 @@
 import ExcelJS from 'exceljs'
 import { beforeEach, expect, it } from 'vitest'
+import { setBooksStart } from '@/lib/accounts/manage'
 import { importStatement, updateBankEntry } from '@/lib/billing/bank'
 import { PaymentSchema, recordPayment, setPaymentStatus } from '@/lib/billing/payments'
 import { queueReminders, runAutomaticReminders, sendReminders } from '@/lib/billing/reminders'
@@ -97,6 +98,7 @@ describeDb('reports', () => {
   it('every report loads, and saves as Excel', async () => {
     const s = await setup()
     await pay(s, 0, '412345678901')
+    await setBooksStart(s.db, s.actor, addDays(today, -60))
     const society = await s.db.society.findUniqueOrThrow({ where: { id: s.society.id } })
     const query = { from: iso(addDays(today, -60)), to: iso(today) }
     const load = async (key: string) => (await loadReport(key, 'SECRETARY', { db: s.db, society }, query)).table

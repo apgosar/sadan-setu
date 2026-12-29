@@ -107,6 +107,8 @@ export const DOCUMENT_KINDS = [
   { value: 'ATTENDANCE', label: 'Attendance sheet' },
   { value: 'LETTER_COPY', label: 'Signed copy of a letter' },
   { value: 'FILING_PROOF', label: 'Proof of filing' },
+  { value: 'EXPENSE_BILL', label: 'Bill or invoice' },
+  { value: 'AUDIT_REPORT', label: 'Audit report' },
   { value: 'OTHER', label: 'Other' },
 ] as const
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number]['value']
@@ -188,6 +190,28 @@ export const RESOLUTION_RESULT: Record<string, StatusStyle> = {
   REJECTED: { label: 'Not passed', badge: 'badge-danger' },
   DEFERRED: { label: 'Put off', badge: 'badge-warning' },
   NOTED: { label: 'Noted', badge: 'badge-info' },
+}
+
+// ── Accounts and audit ───────────────────────────────────────────────────────
+
+export const VOUCHER_KINDS = [
+  { value: 'PAYMENT', label: 'Payment', prefix: 'PV' },
+  { value: 'RECEIPT', label: 'Other receipt', prefix: 'RV' },
+  { value: 'CONTRA', label: 'Bank and cash transfer', prefix: 'CV' },
+  { value: 'JOURNAL', label: 'Adjustment (journal)', prefix: 'JV' },
+] as const
+export type VoucherKind = (typeof VOUCHER_KINDS)[number]['value']
+export const voucherKindLabel = (k: string) => VOUCHER_KINDS.find((x) => x.value === k)?.label ?? humanize(k)
+
+export const VOUCHER_STATUS: Record<string, StatusStyle> = {
+  POSTED: { label: 'In the books', badge: 'badge-success' },
+  CANCELLED: { label: 'Cancelled', badge: 'badge-muted' },
+}
+
+export const AUDIT_POINT_STATUS: Record<string, StatusStyle> = {
+  OPEN: { label: 'To answer', badge: 'badge-warning' },
+  ANSWERED: { label: 'Answered', badge: 'badge-info' },
+  CLOSED: { label: 'Closed', badge: 'badge-success' },
 }
 
 // ── Redevelopment ─────────────────────────────────────────────────────────────

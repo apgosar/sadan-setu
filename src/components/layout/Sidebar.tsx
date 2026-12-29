@@ -1,6 +1,6 @@
 'use client'
 
-import { Building, Building2, CalendarClock, Car, ChartColumn, ClipboardList, Globe, History, IndianRupee, Landmark, LayoutDashboard, Mail, Presentation, ReceiptIndianRupee, Settings, Upload, Users, Wallet } from 'lucide-react'
+import { Building, Building2, CalendarClock, Car, ChartColumn, ClipboardCheck, ClipboardList, Globe, History, IndianRupee, Landmark, LayoutDashboard, Mail, NotebookPen, Presentation, ReceiptIndianRupee, Scale, Settings, Upload, Users, Wallet } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useSession } from 'next-auth/react'
@@ -34,6 +34,14 @@ const NAV_ITEMS = [
       { href: '/dues', label: 'Dues', icon: IndianRupee },
       { href: '/bank', label: 'Bank Statement', icon: Landmark },
       { href: '/reports', label: 'Reports', icon: ChartColumn },
+    ],
+  },
+  {
+    section: 'Accounts',
+    items: [
+      { href: '/accounts', label: 'Accounts', icon: Scale },
+      { href: '/vouchers', label: 'Vouchers', icon: NotebookPen },
+      { href: '/audit', label: 'Audit', icon: ClipboardCheck },
     ],
   },
   {

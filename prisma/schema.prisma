@@ -127,6 +127,11 @@ model Society {
   reminderAfterDays    Int       @default(3)
   /// Days between two reminders of the same unit
   reminderEveryDays    Int       @default(15)
+  // The society's books (lib/accounts)
+  /// The first day kept in the app's books; empty = the accounts are not set up yet
+  booksStartDate       DateTime?
+  /// Nothing dated on or before this day can be added or changed (the year is audited)
+  booksLockedTo        DateTime?
   isActive             Boolean   @default(true)
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
@@ -157,6 +162,10 @@ model Society {
   letters          Letter[]
   meetings         Meeting[]
   meetingItems     MeetingItem[]
+  accounts         Account[]
+  vouchers         Voucher[]
+  voucherLines     VoucherLine[]
+  auditPoints      AuditPoint[]
   auditLogs        AuditLog[]
 
   @@map("societies")
@@ -511,6 +520,8 @@ model BillHead {
   /// PERCENT_OF_HEADS: the percentage, and the heads it is a percentage of
   percent      Float?
   baseHeadIds  String[]
+  /// The account its charges go to in the books; empty = by its purpose (lib/accounts/chart.ts)
+  accountId    String?
   /// Unit categories it applies to; empty = all
   categories   String[]
   /// Only units given on rent (non-occupancy charges)
@@ -521,6 +532,7 @@ model BillHead {
   updatedAt    DateTime @updatedAt
 
   society Society    @relation(fields: [societyId], references: [id], onDelete: Cascade)
+  account Account?   @relation(fields: [accountId], references: [id], onDelete: SetNull)
   lines   BillLine[]
 
   @@index([societyId])
@@ -712,16 +724,124 @@ model BankEntry {
   /// UNMATCHED | MATCHED | IGNORED
   status      String   @default("UNMATCHED")
   paymentId   String?  @unique
+  /// The voucher that records it, for money out and for money in that is not from a unit
+  voucherId   String?  @unique
   note        String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   society Society  @relation(fields: [societyId], references: [id], onDelete: Cascade)
   payment Payment? @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+  voucher Voucher? @relation(fields: [voucherId], references: [id], onDelete: SetNull)
 
   @@unique([societyId, fingerprint])
   @@index([societyId, status, entryDate])
   @@map("bank_entries")
+}
+
+// ─────────────────────────────────────────────
+// ACCOUNTS AND AUDIT
+// ─────────────────────────────────────────────
+
+/// An account in the society's books. Bills and members' payments are worked into the books from their own tables.
+model Account {
+  id           String   @id @default(cuid())
+  societyId    String
+  name         String
+  /// ASSET | LIABILITY | FUND | INCOME | EXPENSE
+  type         String
+  /// The heading it is listed under in the balance sheet
+  heading      String   @default("")
+  /// One the app posts to by itself (MEMBERS, BANK, CASH, SINKING ...); see lib/accounts/chart.ts
+  systemKey    String?
+  /// BANK | CASH for an account that holds money
+  moneyKind    String?
+  /// On the day the books start: debit positive, credit negative. Balance sheet accounts only
+  openingPaise BigInt   @default(0)
+  sequence     Int      @default(0)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  society Society       @relation(fields: [societyId], references: [id], onDelete: Cascade)
+  lines   VoucherLine[]
+  heads   BillHead[]
+
+  @@unique([societyId, name])
+  @@unique([societyId, systemKey])
+  @@map("accounts")
+}
+
+/// An entry in the books made by a person: money paid out, other money received, a transfer or an adjustment
+model Voucher {
+  id           String   @id @default(cuid())
+  societyId    String
+  /// PAYMENT | RECEIPT | CONTRA | JOURNAL
+  kind         String
+  number       String
+  voucherDate  DateTime
+  /// Who was paid, or who paid
+  party        String?
+  /// Cheque number or UTR
+  reference    String?
+  narration    String
+  /// POSTED | CANCELLED
+  status       String   @default("POSTED")
+  cancelReason String?
+  createdById  String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  society   Society       @relation(fields: [societyId], references: [id], onDelete: Cascade)
+  lines     VoucherLine[]
+  bankEntry BankEntry?
+
+  @@unique([societyId, number])
+  @@index([societyId, voucherDate])
+  @@map("vouchers")
+}
+
+model VoucherLine {
+  id          String @id @default(cuid())
+  societyId   String
+  voucherId   String
+  accountId   String
+  /// Debit positive, credit negative; the lines of a voucher add up to nil
+  amountPaise BigInt
+  sequence    Int    @default(0)
+
+  society Society @relation(fields: [societyId], references: [id], onDelete: Cascade)
+  voucher Voucher @relation(fields: [voucherId], references: [id], onDelete: Cascade)
+  account Account @relation(fields: [accountId], references: [id], onDelete: NoAction)
+
+  @@index([voucherId])
+  @@index([accountId])
+  @@index([societyId])
+  @@map("voucher_lines")
+}
+
+/// Something the auditor asks or objects to, and the committee's answer
+model AuditPoint {
+  id          String    @id @default(cuid())
+  societyId   String
+  /// The year it is about: "26-27"
+  year        String
+  title       String
+  details     String?
+  /// OPEN | ANSWERED | CLOSED
+  status      String    @default("OPEN")
+  reply       String?
+  repliedById String?
+  repliedAt   DateTime?
+  raisedById  String?
+  closedAt    DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  society Society @relation(fields: [societyId], references: [id], onDelete: Cascade)
+
+  @@index([societyId, year])
+  @@map("audit_points")
 }
 
 // ─────────────────────────────────────────────
