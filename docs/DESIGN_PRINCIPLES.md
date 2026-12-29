@@ -113,6 +113,9 @@ a real database. Nested relation writes are outside the extension, so they are n
 | Money | paise helpers | `src/lib/money.ts` |
 | Dates and numbers on screen | `formatDate`, `formatCurrency` | `src/lib/format.ts` |
 | Product name | `APP_NAME` | `src/lib/brand.ts` |
+| Deploying to Google Cloud, with the database on Neon (image, build, migrations, secrets) | `deploy-cloudrun.ps1`, guide in `docs/DEPLOYMENT_GCP.md` | `Dockerfile`, `cloudbuild.yaml` |
+| Security headers, build version | `headers()`, `NEXT_PUBLIC_APP_VERSION` / `_BUILD_SHA` | `next.config.ts`, `src/lib/version.ts` |
+| Is it up? (public, no sign-in) | `GET /api/health` | `src/app/api/health/route.ts` |
 | UI kit | `Button`, `TextField`, `Modal`, `Card`, `Tabs`, `Table`, `StatusBadge`, `StepBar`, `StatCard` (with `href`, the whole card is a link), `useToast`, `useConfirm` | `src/components/ui/` |
 | Society screen styles | record cards, document rows, warnings, pickers, bill lines, amounts, payment entry, proposals and the comparison table | `src/styles/society.css` |
 

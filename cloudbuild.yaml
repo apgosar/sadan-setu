@@ -1,0 +1,10 @@
+# Builds the app's image in Google Cloud (no Docker needed on your computer). Started by deploy-cloudrun.ps1:
+#   gcloud builds submit --config cloudbuild.yaml --substitutions=_IMAGE=<image>,_BUILD_SHA=<commit>
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ['build', '--build-arg', 'BUILD_SHA=${_BUILD_SHA}', '-t', '${_IMAGE}', '.']
+images: ['${_IMAGE}']
+timeout: 1800s
+options:
+  machineType: E2_HIGHCPU_8
+  logging: CLOUD_LOGGING_ONLY

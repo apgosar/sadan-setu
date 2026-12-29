@@ -1,0 +1,67 @@
+import type { NextConfig } from 'next'
+import { execSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+// Which build is this? Shown in the About box and returned by /api/health, so you can tell what is running.
+const packageVersion: string = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8')).version
+const appVersion: string = (process.env.APP_VERSION?.trim() || packageVersion).replace(/^v/i, '')
+const buildSha = (): string => {
+  // A Docker build has no .git, so the deploy script passes the commit: docker build --build-arg BUILD_SHA=<sha>
+  if (process.env.BUILD_SHA) return process.env.BUILD_SHA.trim().slice(0, 7)
+  try {
+    const run = (cmd: string) => execSync(cmd, { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
+    // A trailing + means the build had uncommitted changes to tracked files
+    return run('git rev-parse --short HEAD') + (run('git status --porcelain --untracked-files=no') ? '+' : '')
+  } catch {
+    return ''
+  }
+}
+
+const isProd = process.env.NODE_ENV === 'production'
+
+// The API is only called by this app's own pages, so there are no CORS headers: other sites' scripts cannot call it with a
+// signed-in user's cookies. Gemini and Gupshup are called from the server, so the browser needs no outside address.
+const nextConfig: NextConfig = {
+  output: 'standalone',
+  env: {
+    NEXT_PUBLIC_APP_VERSION: appVersion,
+    NEXT_PUBLIC_BUILD_SHA: buildSha(),
+    NEXT_PUBLIC_BUILD_TIME: new Date().toISOString(),
+  },
+  async headers() {
+    return [
+      {
+        source: '/(.*)',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          // The camera is opened through file inputs (capture="environment"); live camera access is kept to this site only
+          { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=()' },
+          ...(isProd ? [{ key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' }] : []),
+          {
+            key: 'Content-Security-Policy',
+            value: [
+              "default-src 'self'",
+              // Next.js inlines small bootstrap scripts, so 'unsafe-inline' stays until the CSP moves to per-request nonces. eval is only for dev tooling.
+              `script-src 'self' 'unsafe-inline'${isProd ? '' : " 'unsafe-eval'"}`,
+              "style-src 'self' 'unsafe-inline'",
+              "font-src 'self' data:", // fonts are self-hosted (@fontsource)
+              "img-src 'self' data: blob:",
+              "connect-src 'self'",
+              "worker-src 'self'",
+              "manifest-src 'self'",
+              "object-src 'none'",
+              "frame-ancestors 'none'",
+              "base-uri 'self'",
+              "form-action 'self'",
+            ].join('; '),
+          },
+        ],
+      },
+    ]
+  },
+}
+
+export default nextConfig

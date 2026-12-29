@@ -1,0 +1,14 @@
+# What "gcloud builds submit" leaves out when it uploads the source to Cloud Build (the same as .dockerignore)
+.gcloudignore
+node_modules/
+.next/
+.git/
+.github/
+.claude/
+.env*
+*.pem
+*.log
+coverage/
+tsconfig.tsbuildinfo
+.vscode/
+.idea/

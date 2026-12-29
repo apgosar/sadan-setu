@@ -1,0 +1,15 @@
+Dockerfile
+.dockerignore
+node_modules
+npm-debug.log
+.next
+.git
+.github
+.claude
+.env*
+*.pem
+*.log
+coverage
+tsconfig.tsbuildinfo
+.vscode
+.idea
